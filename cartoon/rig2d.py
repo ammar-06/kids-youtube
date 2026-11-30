@@ -616,3 +616,15 @@ def backyard(seed=3):
             f'<path d="M0 780 Q420 700 900 770 Q1400 690 1920 760 L1920 1080 L0 1080z" fill="#97d86a"/>'
             f'{house}{tree(150, 1.0)}{tree(1270, 0.8)}{fence}'
             f'<rect x="0" y="880" width="1920" height="200" fill="url(#grass)"/>{tufts}{flowers}</svg>')
+
+
+def alias(base, key):
+    """register `key` as another copy of character `base` (same drawing and rig, its own page id)"""
+    CAST[key] = CAST[base]
+    for d in (HANDS, BODY_CX, HAND_R, ARM_LOOK, HEAD_C, HEAD_TOP):
+        if base in d:
+            d[key] = d[base]
+    if base in HUMAN:
+        HUMAN.add(key)
+    NAMES[key] = NAMES.get(base, base)
+    return key

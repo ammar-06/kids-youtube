@@ -12,7 +12,7 @@ sys.path.insert(0, ROOT)
 import make_video as mv  # noqa: E402
 
 SEEDS = [21, 5, 77]
-GOOD = 0.90
+GOOD = float(os.environ.get("QGOOD", "0.90"))
 
 
 def score(folder, words):
@@ -53,7 +53,7 @@ def run(folder):
         for f in ("lyrics.txt", "style.txt"):
             shutil.copy(os.path.join(folder, f), take)
         if not os.path.exists(os.path.join(take, "words.json")):
-            env = dict(os.environ, SEED=str(seed), ACE15_LM="acestep-5Hz-lm-0.6B", SONG_SECONDS="150", ACE_CPU_BF16="1",
+            env = dict(os.environ, SEED=str(seed), ACE15_LM="acestep-5Hz-lm-0.6B", SONG_SECONDS=os.environ.get("QSECONDS", "150"), ACE_CPU_BF16="1",
                        ACESTEP_GENERATION_TIMEOUT="7200", PYTHONIOENCODING="utf-8")
             with open(os.path.join(take, "log.txt"), "w", encoding="utf-8") as lf:
                 rc = subprocess.run([sys.executable, "local_song15.py", take], cwd=ROOT, env=env, stdout=lf, stderr=subprocess.STDOUT).returncode
