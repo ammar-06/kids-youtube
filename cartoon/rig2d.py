@@ -59,8 +59,10 @@ NAMES = {"mo": "Mo", "zara": "Zara", "mom": "Mom", "dad": "Dad", "grandpa": "Gra
 
 
 class Stage:
-    def __init__(self, duration, unit_px=430, ground_y=930):
+    def __init__(self, duration, unit_px=430, ground_y=930, width=1920, height=1080, cam_origin=(960, 700)):
         self.D = duration
+        self.W, self.H = width, height
+        self.cam_origin = cam_origin
         self.unit = unit_px          # screen px for 1 unit of character height
         self.ground = ground_y
         self.js = []
@@ -494,18 +496,18 @@ class Stage:
         if fonts_from:
             os.makedirs(os.path.join(out_dir, "assets", "fonts"), exist_ok=True)
             shutil.copy(fonts_from, os.path.join(out_dir, "assets", "fonts", "rounded.ttf"))
-            font = "@font-face{font-family:Rounded;src:url(assets/fonts/rounded.ttf)}"
+            font = "@font-face{font-family:Rounded;src:url(assets/fonts/rounded.ttf);font-weight:300 700}"
         page = f'''<!doctype html>
-<html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=1920, height=1080" />
+<html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width={self.W}, height={self.H}" />
 <title>{title}</title>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
-<style>{font}*{{margin:0;padding:0;box-sizing:border-box}}html,body{{width:1920px;height:1080px;overflow:hidden;background:#9fd8ff}}
-#root{{position:relative;width:1920px;height:1080px;overflow:hidden;background:#9fd8ff}}.char svg{{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}}
+<style>{font}*{{margin:0;padding:0;box-sizing:border-box}}html,body{{width:{self.W}px;height:{self.H}px;overflow:hidden;background:#9fd8ff}}
+#root{{position:relative;width:{self.W}px;height:{self.H}px;overflow:hidden;background:#9fd8ff}}.char svg{{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}}
 .abs{{position:absolute}}{extra_css}</style></head><body>
-<div id="root" data-composition-id="main" data-start="0" data-duration="{self.D:.3f}" data-width="1920" data-height="1080" data-fps="30">
-<div class="abs" id="lsky" style="inset:0;transform-origin:960px 700px">{self.layers.get("sky", "")}</div>
-<div class="abs" id="lfar" style="inset:0;transform-origin:960px 700px">{self.layers.get("far", "")}</div>
-<div class="abs" id="cam" style="inset:0;transform-origin:960px 700px">
+<div id="root" data-composition-id="main" data-start="0" data-duration="{self.D:.3f}" data-width="{self.W}" data-height="{self.H}" data-fps="30">
+<div class="abs" id="lsky" style="inset:0;transform-origin:{self.cam_origin[0]}px {self.cam_origin[1]}px">{self.layers.get("sky", "")}</div>
+<div class="abs" id="lfar" style="inset:0;transform-origin:{self.cam_origin[0]}px {self.cam_origin[1]}px">{self.layers.get("far", "")}</div>
+<div class="abs" id="cam" style="inset:0;transform-origin:{self.cam_origin[0]}px {self.cam_origin[1]}px">
 {chr(10).join(self.html)}
 </div>
 {chr(10).join(self.ui)}

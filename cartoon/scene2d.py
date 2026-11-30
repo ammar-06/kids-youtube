@@ -116,10 +116,20 @@ def butterflies(n=3):
     return out
 
 
-def add_to(st, seed=3):
-    st.layers = {"sky": sky(seed), "far": far(seed)}
-    st.scenery(f'<div class="abs" style="inset:0;z-index:0">{mid(seed)}</div>')
-    st.overlay(f'<div class="abs" id="front" style="inset:0;z-index:50;pointer-events:none">{front(seed)}</div>')
+def _fit(svg, W, H, crop):
+    """show a 1920x1080 layer in a W x H frame; crop = viewBox 'x y w h' (cover, centred)"""
+    if (W, H) == (1920, 1080) and not crop:
+        return svg
+    vb = crop or "0 0 1920 1080"
+    return svg.replace('<svg width="1920" height="1080" viewBox="0 0 1920 1080"',
+                       f'<svg width="{W}" height="{H}" viewBox="{vb}" preserveAspectRatio="xMidYMid slice"', 1)
+
+
+def add_to(st, seed=3, crop=None):
+    W, H = st.W, st.H
+    st.layers = {"sky": _fit(sky(seed), W, H, crop), "far": _fit(far(seed), W, H, crop)}
+    st.scenery(f'<div class="abs" style="inset:0;z-index:0">{_fit(mid(seed), W, H, crop)}</div>')
+    st.overlay(f'<div class="abs" id="front" style="inset:0;z-index:50;pointer-events:none">{_fit(front(seed), W, H, crop)}</div>')
     st.overlay(butterflies(3))
 
 
@@ -150,11 +160,13 @@ def animate(st, D, beat=0.536, seed=3):
     # butterflies: wing flap + wandering path around the garden
     for i in range(3):
         st.tw(f"#bf{i} .bwing", {"scaleX": 0.25, "transformOrigin": "50% 50%", "duration": 0.09, "yoyo": True, "repeat": int(D / 0.09), "ease": "sine.inOut"}, 0)
-        x, y = r.uniform(100, 1800), r.uniform(500, 900)
+        W, H = st.W, st.H
+        x, y = r.uniform(0.05 * W, 0.95 * W), r.uniform(0.46 * H, 0.83 * H)
         st.set(f"#bf{i}", {"x": x, "y": y}, 0)
         t = 0
         while t < D:
-            nx, ny = min(1860, max(40, x + r.uniform(-420, 420))), min(960, max(420, y + r.uniform(-160, 160)))
+            nx = min(W - 60, max(40, x + r.uniform(-0.22, 0.22) * W))
+            ny = min(0.89 * H, max(0.39 * H, y + r.uniform(-0.15, 0.15) * H))
             dur = r.uniform(1.6, 2.6)
             st.tw(f"#bf{i}", {"x": nx, "y": ny, "rotation": max(-25, min(25, (nx - x) / 20)), "duration": dur, "ease": "sine.inOut"}, t)
             x, y = nx, ny
