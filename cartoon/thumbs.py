@@ -60,7 +60,7 @@ def make(kind):
     elif kind == "count":
         ui.append(title_html("Count With Me!", stroke="#ff8a00"))
         for k in range(5):
-            ui.append(f'<div class="abs" style="left:{300 + k * 290}px;top:300px;width:150px;height:150px;border-radius:50%;background:{RAINBOW[k]};z-index:80;'
+            ui.append(f'<div class="abs" style="left:{330 + k * 290}px;top:880px;width:150px;height:150px;border-radius:50%;background:{RAINBOW[k]};z-index:80;'
                       f'font-family:Rounded,sans-serif;font-weight:700;font-size:110px;color:#fff;text-align:center;line-height:150px;box-shadow:0 8px 0 rgba(0,0,0,.15)">{k + 1}</div>')
     elif kind == "rain":
         st.set("#greysky", {"opacity": 0.35}, 0)

@@ -200,7 +200,32 @@ def build(spec, layout="h", short=False):
     c.point_runs = point_runs
 
     # ---- rubber "touch" pose: hands go to body landmarks, drawn in front of the head
+    touch_reqs = []
+
     def touch(n, t, hold, targets, taps=()):
+        """queued; flushed at the end so overlapping touches of one character can be trimmed"""
+        touch_reqs.append([n, t, hold, targets, list(taps)])
+
+    def flush_touches():
+        by = {}
+        for r in touch_reqs:
+            by.setdefault(r[0], []).append(r)
+        for n, lst in by.items():
+            lst.sort(key=lambda r: r[1])
+            kept = []
+            for r in lst:
+                if kept and r[1] < kept[-1][1] + 0.5 + kept[-1][2] + 0.02:
+                    room = r[1] - kept[-1][1] - 0.52
+                    if room < 0.05:      # too close: extend the previous pose instead (same hands stay up)
+                        kept[-1][2] = max(kept[-1][2], r[1] - kept[-1][1] + r[2])
+                        kept[-1][4] += r[4]
+                        continue
+                    kept[-1][2] = room
+                kept.append(r)
+            for r in kept:
+                _touch_emit(*r)
+
+    def _touch_emit(n, t, hold, targets, taps=()):
         """targets = {'r': 'nose' | (x, y), 'l': ...}; taps = times the hand(s) tap (move off 14 units and back)"""
         p = CAST[n][1]
         piv = CAST[n][5]
@@ -320,6 +345,7 @@ def build(spec, layout="h", short=False):
         st.wag("biscuit", T[37]["start"], T[37]["end"] + 1.5)
     if "after" in spec:
         spec["after"](c)
+    flush_touches()
 
     # ---------------- end card + confetti
     if short:
