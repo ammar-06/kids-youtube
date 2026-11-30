@@ -385,6 +385,54 @@ class Stage:
     def clap_high(self, name, c):
         self.clap_seq(name, [(c, "high")])
 
+    def rubber_point(self, name, side, t, ang, hold=1.0, reach=1.6):
+        """stretchy cartoon arm that shoots out and points in direction ang (short toddler arms)"""
+        p = CAST[name][1]
+        piv = CAST[name][5]
+        sx, sy = piv[f"{p}-arm-{side}"]
+        ex, ey = piv[f"{p}-fore-{side}"]
+        hx, hy = HANDS[name][side]
+        L = (math.hypot(ex - sx, ey - sy) + math.hypot(hx - ex, hy - ey)) * reach
+        a = math.radians(ang)
+        tx, ty = sx + math.cos(a) * L, sy + math.sin(a) * L
+        mx, my = sx + math.cos(a) * L * 0.5, sy + math.sin(a) * L * 0.5
+        rest = f"{sx:.1f},{sy:.1f} {ex:.1f},{ey:.1f} {hx:.1f},{hy:.1f}"
+        out = f"{sx:.1f},{sy:.1f} {mx:.1f},{my:.1f} {tx:.1f},{ty:.1f}"
+        other = "l" if side == "r" else "r"
+        g = f"#rb-{name}"
+        self.arms_rest(name, t - 0.2, 0.15)
+        for k in ("o", "f", "h", "s"):
+            self.set(f"#rb-{name}-{other}-{k}", {"opacity": 0}, t)
+            self.set(f"#rb-{name}-{side}-{k}", {"opacity": 1}, t)
+        for k in ("o", "f"):
+            self.set(f"#rb-{name}-{side}-{k}", {"attr": {"points": rest}}, t)
+            self.tw(f"#rb-{name}-{side}-{k}", {"attr": {"points": out}, "duration": 0.22, "ease": "back.out(1.5)"}, t)
+            self.tw(f"#rb-{name}-{side}-{k}", {"attr": {"points": rest}, "duration": 0.22, "ease": "power2.in"}, t + 0.22 + hold)
+        self.set(f"#rb-{name}-{side}-h", {"attr": {"cx": hx, "cy": hy}}, t)
+        self.tw(f"#rb-{name}-{side}-h", {"attr": {"cx": tx, "cy": ty}, "duration": 0.22, "ease": "back.out(1.5)"}, t)
+        self.tw(f"#rb-{name}-{side}-h", {"attr": {"cx": hx, "cy": hy}, "duration": 0.22, "ease": "power2.in"}, t + 0.22 + hold)
+        if ARM_LOOK[name][2]:
+            self.set(f"#rb-{name}-{side}-s", {"attr": {"cx": sx, "cy": sy}}, t)
+        self.set(f"#c-{name} .{p}-arm-{side}", {"opacity": 0}, t)
+        self.set(g, {"opacity": 1}, t)
+        self.set(g, {"opacity": 0}, t + 0.46 + hold)
+        self.set(f"#c-{name} .{p}-arm-{side}", {"opacity": 1}, t + 0.46 + hold)
+        for k in ("o", "f", "h", "s"):
+            self.set(f"#rb-{name}-{other}-{k}", {"opacity": 1}, t + 0.47 + hold)
+
+    def point(self, name, side, t, ang, hold=1.0, dur=0.28):
+        """straight arm pointing in direction ang (degrees, screen: 0 = right, -90 = up) for `hold` seconds"""
+        p = CAST[name][1]
+        piv = CAST[name][5]
+        sx, sy = piv[f"{p}-arm-{side}"]
+        ex, ey = piv[f"{p}-fore-{side}"]
+        hx, hy = HANDS[name][side]
+        L = math.hypot(ex - sx, ey - sy) + math.hypot(hx - ex, hy - ey)
+        a = math.radians(ang)
+        self.hands_to(name, t, dur, {side: (sx + math.cos(a) * L * 0.97, sy + math.sin(a) * L * 0.97)}, "back.out(1.6)")
+        self.rot(name, f"arm-{side}", 0, t + dur + hold, 0.3)
+        self.rot(name, f"fore-{side}", 0, t + dur + hold, 0.3)
+
     def arms_rest(self, name, t, dur=0.3):
         for prt in ("arm-r", "fore-r", "arm-l", "fore-l"):
             self.rot(name, prt, 0, t, dur)
