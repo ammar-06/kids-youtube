@@ -158,7 +158,14 @@ def v_twirl(c, a):
 
 def v_rainbow(c, a):
     st, T = c.st, c.T
-    c.feature([("mom", c.CX - 170), ("grandpa", c.CX + 160)], T[a]["start"], T[a + 3]["end"])
+    c.feature([("mom", c.CX - 100), ("grandpa", c.CX + 120)], T[a]["start"], T[a + 3]["end"])
+    if c.layout == "h":   # the kids step aside so the pair doesn't hide them
+        st.set("#c-mo", {"zIndex": 32}, T[a]["start"] - 1.3)
+        st.set("#c-mo", {"zIndex": 15}, T[a + 3]["end"] + 1.0)
+        for n, dx in (("zara", -130), ("biscuit", -100), ("mo", 110), ("dad", 230)):
+            st.tw(f"#c-{n}", {"x": dx, "duration": 0.8, "ease": "power2.inOut"}, T[a]["start"] - 1.3)
+            st.walk_legs(n, T[a]["start"] - 1.3, T[a]["start"] - 0.5, 0.22)
+            st.tw(f"#c-{n}", {"x": 0, "duration": 0.8, "ease": "power2.inOut"}, T[a + 3]["end"] + 0.1)
     st.sing("mom", c.words_of(a, a + 3))
     st.sing("grandpa", c.words_of(a, a + 3))
     t0 = T[a]["start"] - 1.0
