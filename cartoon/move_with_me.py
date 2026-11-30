@@ -25,6 +25,7 @@ import scene2d  # noqa: E402
 F = os.path.join(ROOT, "videos", "2026-11-29 - Move With Me")
 OUT = os.environ.get("MWM_OUT", os.path.join(ROOT, "cartoon3d", "movewithme"))
 rnd = random.Random(11)
+ZOOM = 1.12   # camera push-in: keeps the whole line (Mo far left, Biscuit far right) in frame
 
 
 def main():
@@ -47,7 +48,7 @@ def main():
 
     st = Stage(D, unit_px=360, ground_y=945)
     scene2d.add_to(st)
-    slots = {"mo": 230, "zara": 440, "mom": 660, "dad": 1260, "grandpa": 1490, "biscuit": 1720}
+    slots = {"mo": 310, "zara": 510, "mom": 710, "dad": 1215, "grandpa": 1430, "biscuit": 1630}
     for n, x in slots.items():
         st.add(n, x, z=10 + (5 if n in ("mo", "zara", "biscuit") else 0), hidden=True)
     people = list(slots)
@@ -78,7 +79,7 @@ def main():
             st.tw(f"#c-{n}", {"x": 0, "scale": 1, "duration": 0.8, "ease": "power2.inOut"}, t1 + 0.1)
             st.walk_legs(n, t1 + 0.1, t1 + 0.9, 0.22)
             st.set(f"#c-{n}", {"zIndex": 15}, t1 + 0.9)
-        st.camera(t0 - 0.9, cam, 60, 0, 1.0)
+        st.camera(t0 - 0.9, cam, 40, 0, 1.0)
         st.camera(t1 + 0.1, 1.0, 0, 0, 0.9)
         stars = [n for n, _ in names_x]
         for n in people:   # everyone else watches the singer
@@ -127,10 +128,10 @@ def main():
     # lines 0-1 intro + 2-5 verse 1: Mo
     v1_end = T[5]["end"]
     if walk_in:
-        feature([("mo", 960)], first, v1_end, 1.25)
+        feature([("mo", 960)], first, v1_end, ZOOM)
     else:
         st.set("#c-mo", {"x": 960 - slots["mo"], "scale": 1.18, "transformOrigin": "50% 100%", "zIndex": 40}, 0)
-        st.set("#cam", {"scale": 1.12, "y": 40}, 0)
+        st.camera(0, ZOOM, 40, 0, 0.01)
         st.tw("#c-mo", {"x": 0, "scale": 1, "duration": 0.8, "ease": "power2.inOut"}, v1_end + 0.1)
         st.walk_legs("mo", v1_end + 0.1, v1_end + 0.9, 0.22)
         st.set("#c-mo", {"zIndex": 15}, v1_end + 0.9)
@@ -141,17 +142,19 @@ def main():
         popword(nums[tok], t, ["#ff5a5f", "#ffb400", "#3ec300"][int(nums[tok]) - 1])
         st.hop("mo", t, 60, 0.4)
     st.sing("mo", words_of(0, 5))
-    claps = wtimes(2, 5, "clap")
-    high = [t for (tok, t) in wtimes(4, 4, "clap")][:1]
-    ct = [t for _, t in claps]
-    if ct:
+    # claps: "clap them high" -> up high, "clap them low" -> down low, the rest in front of the chest
+    items = []
+    for li in range(2, 6):
+        cl = [t for tok, t in wtimes(li, li, "clap")]
+        if li == 4 and len(cl) >= 2:
+            items += [(cl[0], "high"), (cl[1], "low")] + [(t, "mid") for t in cl[2:]]
+        else:
+            items += [(t, "mid") for t in cl]
+    if items:
         for n in humans + ["biscuit"]:
-            st.clap(n, ct[0] - 0.4, [t for t in ct if t not in high])
-        for t in high:
-            for n in humans + ["biscuit"]:
-                st.clap_high(n, t)
-        for t in ct:
-            popword("CLAP!", t, "#ff6a00")
+            st.clap_seq(n, items)
+        for t, kind in items:
+            popword({"high": "HIGH!", "low": "LOW!"}.get(kind, "CLAP!"), t, "#ff6a00")
 
     def chorus(a):
         t0, t1 = T[a]["start"] - 0.2, T[a + 3]["end"] + 0.2
@@ -168,7 +171,7 @@ def main():
     chorus(6)
 
     # verse 2: Grandpa stomps
-    feature([("grandpa", 960)], T[10]["start"], T[13]["end"], 1.2)
+    feature([("grandpa", 960)], T[10]["start"], T[13]["end"], ZOOM)
     st.sing("grandpa", words_of(10, 13))
     for k, (tok, t) in enumerate(wtimes(10, 13, "stomp", "up", "down")):
         st.stomp("grandpa", t - 0.2, "r" if k % 2 == 0 else "l")
@@ -182,7 +185,7 @@ def main():
             popword("STOMP!", t, "#8a4a2a")
 
     # verse 3: Biscuit wags
-    feature([("biscuit", 960)], T[14]["start"], T[17]["end"], 1.3)
+    feature([("biscuit", 960)], T[14]["start"], T[17]["end"], ZOOM)
     st.sing("biscuit", words_of(14, 17))
     st.wag("biscuit", T[14]["start"], T[17]["end"], 0.14)
     for tok, t in wtimes(14, 17, "wag", "left", "right"):
@@ -196,7 +199,7 @@ def main():
     chorus(18)
 
     # verse 4: Zara jumps
-    feature([("zara", 960)], T[22]["start"], T[25]["end"], 1.25)
+    feature([("zara", 960)], T[22]["start"], T[25]["end"], ZOOM)
     st.sing("zara", words_of(22, 25))
     for tok, t in wtimes(22, 25, "jump", "up"):
         st.hop("zara", t - 0.1, 140, 0.5)
@@ -207,7 +210,7 @@ def main():
             popword("JUMP!", t, "#3ec300")
 
     # verse 5: Mom and Dad spin
-    feature([("mom", 840), ("dad", 1080)], T[26]["start"], T[29]["end"], 1.12)
+    feature([("mom", 840), ("dad", 1080)], T[26]["start"], T[29]["end"], ZOOM)
     st.sing("mom", words_of(26, 29))
     st.sing("dad", words_of(26, 29))
     for tok, t in wtimes(26, 29, "spin", "round"):

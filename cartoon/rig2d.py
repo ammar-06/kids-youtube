@@ -27,6 +27,34 @@ for _n, _h in (("cow", 0.95), ("pig", 0.72), ("duck", 0.55), ("sheep", 0.78), ("
     CAST[_n] = (animals2d.ANIMALS[_n], _p, 400, 420, _h, {f"{_p}-head": animals2d.HEAD_PIVOT[_n]})
 
 HUMAN = {"mo", "zara", "mom", "dad", "grandpa", "biscuit"}
+# rest position of the character's own right hand (viewBox units); left hand mirrors it around BODY_CX
+HANDS = {"mo": {"r": (50, 486)}, "zara": {"r": (54, 484)}, "mom": {"r": (54, 556)}, "dad": {"r": (48, 566)},
+         "grandpa": {"r": (62, 650)}, "biscuit": {"r": (72, 432)}}
+BODY_CX = {"mo": 200, "zara": 200, "mom": 200, "dad": 200, "grandpa": 240, "biscuit": 210}
+HAND_R = {"mo": 17, "zara": 17, "mom": 18, "dad": 20, "grandpa": 22, "biscuit": 26}
+HEAD_C = {"mo": (214, 132), "zara": (204, 128), "mom": (150, 96), "dad": (160, 98), "grandpa": (262, 146), "biscuit": (160, 122)}  # (centre y, half width)
+HEAD_TOP = {"mo": 22, "zara": 64, "mom": 30, "dad": 36, "grandpa": -24, "biscuit": 34}
+ARM_LOOK = {   # skin, skin dark, sleeve colour, arm width
+    "mo": ("#d9996b", "#b8754c", "#4cb050", 27), "zara": ("#cf9168", "#ad6e47", "#9b6ad0", 27),
+    "mom": ("#d49a70", "#b0744c", "#3f9a96", 26), "dad": ("#cc9068", "#a86c46", "#e8875a", 30),
+    "grandpa": ("#d7a07a", "#b27852", "#e8504a", 36), "biscuit": ("#d9a15a", "#b07535", None, 42)}
+
+
+def rubber_svg(name, vw, vh):
+    """stretchy cartoon arms drawn over the head, hidden until a high clap needs them"""
+    skin, dark, sleeve, w = ARM_LOOK[name]
+    out = f'<svg class="rub" viewBox="0 0 {vw} {vh}"><g id="rb-{name}" opacity="0">'
+    for side in ("r", "l"):
+        out += (f'<polyline id="rb-{name}-{side}-o" points="0,0 0,0 0,0" fill="none" stroke="{dark}" stroke-width="{w + 3}" stroke-linecap="round" stroke-linejoin="round"/>'
+                f'<polyline id="rb-{name}-{side}-f" points="0,0 0,0 0,0" fill="none" stroke="{skin}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"/>'
+                + (f'<circle id="rb-{name}-{side}-s" r="{w * 0.85:.0f}" fill="{sleeve}"/>' if sleeve else "")
+                + f'<circle id="rb-{name}-{side}-h" r="{HAND_R[name] * 1.05:.0f}" fill="{skin}" stroke="{dark}" stroke-width="2.5"/>')
+    return out + '</g></svg>'
+
+
+for _n, _h in HANDS.items():
+    _x, _y = _h["r"]
+    _h["l"] = (2 * BODY_CX[_n] - _x, _y)
 NAMES = {"mo": "Mo", "zara": "Zara", "mom": "Mom", "dad": "Dad", "grandpa": "Grandpa", "biscuit": "Biscuit"}
 
 
@@ -76,7 +104,7 @@ class Stage:
         w = h * vw / vh
         style = (f"position:absolute;left:{x - w / 2:.0f}px;top:{self.ground - h + y:.0f}px;width:{w:.0f}px;height:{h:.0f}px;z-index:{z};"
                  + ("opacity:0;" if hidden else ""))
-        self.html.append(f'<div class="char" id="c-{name}" style="{style}">{mk()}</div>')
+        self.html.append(f'<div class="char" id="c-{name}" style="{style}">{mk()}{rubber_svg(name, vw, vh) if name in HANDS else ""}</div>')
         self.chars[name] = dict(x=x, w=w, h=h)
         if flip:
             self.set(f"#c-{name}", {"scaleX": -1}, 0)
@@ -198,28 +226,162 @@ class Stage:
         self.rot(name, f"arm-{side}", 0, t + dur - 0.4, 0.4, "power2.inOut")
         self.rot(name, f"fore-{side}", 0, t + dur - 0.4, 0.4)
 
+    # ------------------------------------------------------------------ arm IK: put a hand at a point
+    def ik(self, name, side, tx, ty):
+        """rotations (arm, fore) that bring the hand of `side` to (tx, ty) in the character's viewBox,
+        elbow bending outwards. Works for any arm length, so every character's hands really meet."""
+        p = CAST[name][1]
+        piv = CAST[name][5]
+        sx, sy = piv[f"{p}-arm-{side}"]
+        ex, ey = piv[f"{p}-fore-{side}"]
+        hx, hy = HANDS[name][side]
+        L1 = math.hypot(ex - sx, ey - sy)
+        L2 = math.hypot(hx - ex, hy - ey)
+        dx, dy = tx - sx, ty - sy
+        d = max(abs(L1 - L2) + 1e-3, min(L1 + L2 - 1e-3, math.hypot(dx, dy)))
+        base = math.atan2(dy, dx)
+        alpha = math.acos(max(-1, min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))))
+        cx = BODY_CX[name]
+        best = None
+        for sgn in (1, -1):
+            a1 = base + sgn * alpha
+            elx = sx + L1 * math.cos(a1)
+            ely = sy + L1 * math.sin(a1)
+            a2 = math.atan2(ty - ely, tx - elx)
+            score = abs(elx - cx)          # elbow away from the body
+            if best is None or score > best[0]:
+                best = (score, a1, a2)
+        _, a1, a2 = best
+
+        def nd(x):
+            x = math.degrees(x)
+            while x > 180:
+                x -= 360
+            while x < -180:
+                x += 360
+            return x
+        arm = nd(a1 - math.atan2(ey - sy, ex - sx))
+        fore = nd((a2 - math.atan2(hy - ey, hx - ex)) - math.radians(arm))
+        return arm, fore
+
+    def hands_to(self, name, t, dur, pts, ease="sine.inOut"):
+        """pts = {'r': (x, y), 'l': (x, y)} in viewBox units"""
+        for side, (x, y) in pts.items():
+            a, f = self.ik(name, side, x, y)
+            self.rot(name, f"arm-{side}", a, t, dur, ease)
+            self.rot(name, f"fore-{side}", f, t, dur, ease)
+
+    def clap_pts(self, name, kind, closed):
+        """hand targets for a clap in front of the chest / up high / down low"""
+        p = CAST[name][1]
+        piv = CAST[name][5]
+        sx, sy = piv[f"{p}-arm-r"]
+        ex, ey = piv[f"{p}-fore-r"]
+        hx, hy = HANDS[name]["r"]
+        L = math.hypot(ex - sx, ey - sy) + math.hypot(hx - ex, hy - ey)
+        cx = BODY_CX[name]
+        gap = HAND_R[name] * (0.9 if closed else 3.4)
+        if kind == "high":     # up at the chin (short cartoon arms can't reach over the big head); the body hops up
+            y = sy - 0.12 * L
+        elif kind == "low":    # down in front of the knees; the body crouches
+            y = sy + 0.8 * L
+        else:
+            y = sy + 0.42 * L
+        return {"r": (cx - gap, y), "l": (cx + gap, y)}
+
+    def clap_seq(self, name, items, t_start=None):
+        """items = [(time, kind)] with kind 'mid' | 'high' | 'low': hands meet exactly on each time"""
+        if not items:
+            return
+        items = sorted(items)
+        t0 = items[0][0] - 0.45 if t_start is None else t_start
+        self.hands_to(name, t0, 0.3, self.clap_pts(name, items[0][1], False))
+        prev = t0 + 0.3
+        p = CAST[name][1]
+        for i, (c, kind) in enumerate(items):
+            if kind == "high":
+                self.hop(name, c - 0.24, 70, 0.56)
+                end = self.rubber_clap(name, c)
+                prev = end
+                self.tw(f"#c-{name} .{p}-pupils", {"y": -6, "duration": 0.15}, c - 0.3)
+                self.tw(f"#c-{name} .{p}-pupils", {"y": 0, "duration": 0.2}, c + 0.35)
+                continue
+            elif kind == "low":
+                sel = f"#c-{name} svg"
+                self.tw(sel, {"scaleY": 0.9, "scaleX": 1.04, "transformOrigin": "50% 100%", "duration": 0.18, "ease": "power2.out"}, c - 0.2)
+                self.tw(sel, {"scaleY": 1, "scaleX": 1, "duration": 0.3, "ease": "back.out(2)"}, c + 0.12)
+                self.tw(f"#c-{name} .{p}-pupils", {"y": 6, "duration": 0.15}, c - 0.3)
+                self.tw(f"#c-{name} .{p}-pupils", {"y": 0, "duration": 0.2}, c + 0.35)
+            open_t = max(prev, c - 0.22)
+            self.hands_to(name, open_t, max(0.06, c - 0.07 - open_t), self.clap_pts(name, kind, False))
+            self.hands_to(name, c - 0.07, 0.07, self.clap_pts(name, kind, True), "power2.in")
+            nxt = items[i + 1] if i + 1 < len(items) else None
+            if nxt and nxt[0] - c < 0.9:
+                self.hands_to(name, c + 0.02, min(0.16, nxt[0] - c - 0.1), self.clap_pts(name, nxt[1], False), "power2.out")
+                prev = c + 0.02 + min(0.16, nxt[0] - c - 0.1)
+            else:
+                self.hands_to(name, c + 0.02, 0.14, self.clap_pts(name, kind, False), "power2.out")
+                prev = c + 0.16
+        self.arms_rest(name, prev + 0.05, 0.3)
+        return prev + 0.35
+
+    def rubber_clap(self, name, c, hold=0.0):
+        """cartoon stretchy arms: hands shoot up and clap together above the head at time c"""
+        p = CAST[name][1]
+        piv = CAST[name][5]
+        cx = BODY_CX[name]
+        top = HEAD_TOP[name] - HAND_R[name] * 1.4
+
+        def pts(side, mode):
+            sx, sy = piv[f"{p}-arm-{side}"]
+            ex, ey = piv[f"{p}-fore-{side}"]
+            hx, hy = HANDS[name][side]
+            sg = -1 if side == "r" else 1
+            if mode == "rest":
+                return [(sx, sy), (ex, ey), (hx, hy)]
+            gap = HAND_R[name] * (0.85 if mode == "closed" else 3.6)
+            tx, ty = cx + sg * gap, top
+            hcy, hrx = HEAD_C[name]
+            w = ARM_LOOK[name][3]
+            # elbow out beside the head, so the stretchy arm goes round it, not across the face
+            return [(sx, sy), (cx + sg * (hrx + w * 0.7), min(sy - 20, hcy + 10)), (tx, ty)]
+
+        def go(mode, t, dur, ease="power2.out"):
+            for side in ("r", "l"):
+                q = pts(side, mode)
+                ps = " ".join(f"{x:.1f},{y:.1f}" for x, y in q)
+                if dur <= 0:
+                    self.set(f"#rb-{name}-{side}-o", {"attr": {"points": ps}}, t)
+                    self.set(f"#rb-{name}-{side}-f", {"attr": {"points": ps}}, t)
+                    self.set(f"#rb-{name}-{side}-h", {"attr": {"cx": q[2][0], "cy": q[2][1]}}, t)
+                    if ARM_LOOK[name][2]:
+                        self.set(f"#rb-{name}-{side}-s", {"attr": {"cx": q[0][0], "cy": q[0][1]}}, t)
+                else:
+                    for k in ("o", "f"):
+                        self.tw(f"#rb-{name}-{side}-{k}", {"attr": {"points": ps}, "duration": dur, "ease": ease}, t)
+                    self.tw(f"#rb-{name}-{side}-h", {"attr": {"cx": q[2][0], "cy": q[2][1]}, "duration": dur, "ease": ease}, t)
+
+        t0 = c - 0.34
+        self.arms_rest(name, t0 - 0.2, 0.18)
+        go("rest", t0, 0)
+        for side in ("r", "l"):
+            self.set(f"#c-{name} .{p}-arm-{side}", {"opacity": 0}, t0)
+        self.set(f"#rb-{name}", {"opacity": 1}, t0)
+        go("open", t0, 0.2, "back.out(1.4)")
+        go("closed", c - 0.06, 0.06, "power2.in")
+        go("open", c + 0.04 + hold, 0.12)
+        go("rest", c + 0.2 + hold, 0.24, "power2.inOut")
+        self.set(f"#rb-{name}", {"opacity": 0}, c + 0.45 + hold)
+        for side in ("r", "l"):
+            self.set(f"#c-{name} .{p}-arm-{side}", {"opacity": 1}, c + 0.45 + hold)
+        return c + 0.5 + hold
+
     def clap(self, name, t, times):
-        """arms come to the front; one clap per time in `times` (absolute)"""
-        self.rot(name, "arm-r", -32, t, 0.3)
-        self.rot(name, "fore-r", -78, t, 0.3)
-        self.rot(name, "arm-l", 32, t, 0.3)
-        self.rot(name, "fore-l", 78, t, 0.3)
-        for c in times:
-            self.rot(name, "fore-r", -62, c - 0.14, 0.12)
-            self.rot(name, "fore-l", 62, c - 0.14, 0.12)
-            self.rot(name, "fore-r", -84, c - 0.02, 0.08, "power3.in")
-            self.rot(name, "fore-l", 84, c - 0.02, 0.08, "power3.in")
-        end = (times[-1] if times else t) + 0.3
-        for prt in ("arm-r", "fore-r", "arm-l", "fore-l"):
-            self.rot(name, prt, 0, end, 0.3)
-        return end
+        """claps in front of the chest at each time in `times`"""
+        return self.clap_seq(name, [(c, "mid") for c in times], t)
 
     def clap_high(self, name, c):
-        """one clap above the head at time c"""
-        self.rot(name, "arm-r", 150, c - 0.3, 0.2)
-        self.rot(name, "arm-l", -150, c - 0.3, 0.2)
-        self.rot(name, "fore-r", -20, c - 0.3, 0.2)
-        self.rot(name, "fore-l", 20, c - 0.3, 0.2)
+        self.clap_seq(name, [(c, "high")])
 
     def arms_rest(self, name, t, dur=0.3):
         for prt in ("arm-r", "fore-r", "arm-l", "fore-l"):
@@ -338,7 +500,7 @@ class Stage:
 <title>{title}</title>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
 <style>{font}*{{margin:0;padding:0;box-sizing:border-box}}html,body{{width:1920px;height:1080px;overflow:hidden;background:#9fd8ff}}
-#root{{position:relative;width:1920px;height:1080px;overflow:hidden;background:#9fd8ff}}.char svg{{width:100%;height:100%;overflow:visible}}
+#root{{position:relative;width:1920px;height:1080px;overflow:hidden;background:#9fd8ff}}.char svg{{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}}
 .abs{{position:absolute}}{extra_css}</style></head><body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="{self.D:.3f}" data-width="1920" data-height="1080" data-fps="30">
 <div class="abs" id="lsky" style="inset:0;transform-origin:960px 700px">{self.layers.get("sky", "")}</div>
