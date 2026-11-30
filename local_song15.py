@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 folder = os.path.abspath(sys.argv[1])
 seconds = float(os.environ.get("SONG_SECONDS", "150"))
 dit = os.environ.get("ACE15_DIT", "acestep-v15-turbo")
-lm = os.environ.get("ACE15_LM", "acestep-5Hz-lm-0.6B")
+lm = os.environ.get("ACE15_LM", "acestep-5Hz-lm-0.6B")  # keep the planner on: without it whole lines get dropped
 
 GEN = r'''
 import json, os, shutil, sys, time, torch
