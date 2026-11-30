@@ -652,7 +652,8 @@ def main(layout="h", short=False):
             st.tw(f"#{zid}", {"opacity": 0, "duration": 0.5}, cuts[9] + 2.0 + j * 0.6)
         sfx_ev.append(("zzz", cuts[9] + 0.5, 0.5))
         sb.cam(sh, cuts[9], 1.0, 0, 0, 0.01)
-        sb.cam(sh, cuts[9] + 0.2, 1.15, 0, 40, cuts[10] - cuts[9] - 0.5)
+        sb.cam(sh, cuts[9] + 0.2, 1.9, 60, 60, 2.5, "power2.inOut")   # push in on the sleeping kids
+        sb.focus(sh, cuts[9], 900, 0.01)
 
     # ---------------- title, end card, confetti, captions (screen space)
     letters, j = "", 0

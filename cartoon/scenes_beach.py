@@ -103,8 +103,8 @@ def _hills(p, cols, dark=False):
 def road(p, night=False):
     if night:
         sky = (f'<defs>{grad(p + "sky", [(0, "#14194a"), (0.7, "#3a3a8a"), (1, "#5a4aa0")])}</defs><rect width="1920" height="1080" fill="url(#{p}sky)"/>'
-               + "".join(f'<circle id="{p}st{k}" cx="{x}" cy="{y}" r="{r_}" fill="#fff"/>' for k, (x, y, r_) in enumerate(
-                   (random.Random(3).uniform(0, 1920), random.Random(k).uniform(20, 480), random.Random(k + 9).uniform(2, 5)) for k in range(60)))
+               + "".join(f'<circle id="{p}st{k}" cx="{x:.0f}" cy="{y:.0f}" r="{r_:.1f}" fill="#fff"/>' for k, (x, y, r_) in enumerate(
+                   (rs.uniform(0, 1920), rs.uniform(20, 480), rs.uniform(2, 5)) for rs in [random.Random(3)] for _ in range(60)))
                + f'<g transform="translate(1560 180)"><circle r="80" fill="#fff6d0"/><circle cx="34" cy="-20" r="72" fill="url(#{p}sky)"/></g>')
         hills = _hills(p, ("#2a2a6a", "#22225a", "#1a3a3a", "#163232"), dark=True)
         roadc, line = "#2a2a3a", "#ffe9a0"

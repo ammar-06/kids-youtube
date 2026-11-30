@@ -85,6 +85,8 @@ class Story:
 
     # ---------------------------------------------------------------- camera inside a shot
     def cam(self, sh, t, scale=1.0, x=0, y=0, dur=1.0, ease="sine.inOut"):
+        # never show past the world's edges: zoom in at least enough to cover the pan
+        scale = max(scale, 1 + 2 * abs(x) / 1920 + 0.01 if x else scale, 1 + 2 * abs(y) / 1080 * 0.7 + (0.005 if y else 0) if y else scale)
         self.st.tw(f"#{sh.id}-cam", {"scale": scale, "x": x, "y": y, "duration": dur, "ease": ease}, t)
 
     def shake(self, sh, t, amt=10):
