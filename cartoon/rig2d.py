@@ -38,6 +38,7 @@ class Stage:
         self.js = []
         self.html = []
         self.ui = []
+        self.layers = {}
         self.chars = {}
         self.rnd = random.Random(5)
 
@@ -60,6 +61,12 @@ class Stage:
         if piv is None:
             return
         self.tw(f"#c-{name} .{key}", {"rotation": ang, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": dur, "ease": ease}, t)
+
+    def camera(self, t, scale=1.0, y=0, x=0, dur=1.0, ease="power2.inOut"):
+        """camera move with parallax: the far hills move half as much, the sky barely at all"""
+        self.tw("#cam", {"scale": scale, "x": x, "y": y, "duration": dur, "ease": ease}, t)
+        self.tw("#lfar", {"scale": 1 + (scale - 1) * 0.5, "x": x * 0.5, "y": y * 0.5, "duration": dur, "ease": ease}, t)
+        self.tw("#lsky", {"scale": 1 + (scale - 1) * 0.12, "x": x * 0.12, "y": y * 0.12, "duration": dur, "ease": ease}, t)
 
     # ------------------------------------------------------------------ setup
     def add(self, name, x, scale=1.0, z=10, flip=False, hidden=False, y=0):
@@ -334,6 +341,8 @@ class Stage:
 #root{{position:relative;width:1920px;height:1080px;overflow:hidden;background:#9fd8ff}}.char svg{{width:100%;height:100%;overflow:visible}}
 .abs{{position:absolute}}{extra_css}</style></head><body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="{self.D:.3f}" data-width="1920" data-height="1080" data-fps="30">
+<div class="abs" id="lsky" style="inset:0;transform-origin:960px 700px">{self.layers.get("sky", "")}</div>
+<div class="abs" id="lfar" style="inset:0;transform-origin:960px 700px">{self.layers.get("far", "")}</div>
 <div class="abs" id="cam" style="inset:0;transform-origin:960px 700px">
 {chr(10).join(self.html)}
 </div>

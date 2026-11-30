@@ -19,10 +19,11 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, ROOT)
 import make_video as mv  # noqa: E402
-from rig2d import Stage, backyard, HUMAN  # noqa: E402
+from rig2d import Stage, HUMAN  # noqa: E402
+import scene2d  # noqa: E402
 
 F = os.path.join(ROOT, "videos", "2026-11-29 - Move With Me")
-OUT = os.path.join(ROOT, "cartoon3d", "movewithme")
+OUT = os.environ.get("MWM_OUT", os.path.join(ROOT, "cartoon3d", "movewithme"))
 rnd = random.Random(11)
 
 
@@ -34,9 +35,10 @@ def main():
     T = mv.time_lines(lines, words, D)
     assert len(T) == 38, len(T)
     bj = os.path.join(OUT, "beats", "assets", "song.wav.json")
-    beat = 60 / 112
+    beat, b0 = 60 / 112, 0.0
     if os.path.exists(bj):
         bt = [b["time"] for b in json.load(open(bj))["beats"]]
+        b0 = bt[0] if bt else 0.0
         gaps = sorted(b - a for a, b in zip(bt, bt[1:]))
         if gaps:
             beat = gaps[len(gaps) // 2]
@@ -44,8 +46,8 @@ def main():
     end_card = min(D - 3.0, last + 0.8)
 
     st = Stage(D, unit_px=360, ground_y=945)
-    st.scenery(backyard())
-    slots = {"mo": 250, "zara": 510, "mom": 790, "dad": 1080, "grandpa": 1380, "biscuit": 1660}
+    scene2d.add_to(st)
+    slots = {"mo": 230, "zara": 440, "mom": 660, "dad": 1260, "grandpa": 1490, "biscuit": 1720}
     for n, x in slots.items():
         st.add(n, x, z=10 + (5 if n in ("mo", "zara", "biscuit") else 0), hidden=True)
     people = list(slots)
@@ -68,7 +70,7 @@ def main():
 
     # ---------------- feature: step forward to the centre (camera pushes in), then back to the line
     def feature(names_x, t0, t1, cam=1.22):
-        t0 = max(t0, 5.6)   # after everyone has walked in
+        t0 = max(t0, ready + 0.9 if walk_in else 0.9)
         for n, x in names_x:
             st.set(f"#c-{n}", {"zIndex": 40}, t0 - 0.9)
             st.tw(f"#c-{n}", {"x": x - slots[n], "scale": 1.18, "transformOrigin": "50% 100%", "duration": 0.85, "ease": "power2.inOut"}, t0 - 0.9)
@@ -76,20 +78,26 @@ def main():
             st.tw(f"#c-{n}", {"x": 0, "scale": 1, "duration": 0.8, "ease": "power2.inOut"}, t1 + 0.1)
             st.walk_legs(n, t1 + 0.1, t1 + 0.9, 0.22)
             st.set(f"#c-{n}", {"zIndex": 15}, t1 + 0.9)
-        st.tw("#cam", {"scale": cam, "y": 60, "duration": 1.0, "ease": "power2.inOut"}, t0 - 0.9)
-        st.tw("#cam", {"scale": 1, "y": 0, "duration": 0.9, "ease": "power2.inOut"}, t1 + 0.1)
+        st.camera(t0 - 0.9, cam, 60, 0, 1.0)
+        st.camera(t1 + 0.1, 1.0, 0, 0, 0.9)
+        stars = [n for n, _ in names_x]
+        for n in people:   # everyone else watches the singer
+            if n not in stars:
+                st.look(n, t0 - 0.6, 7 if slots[n] < 960 else -7, 0.3)
+                st.look(n, t1 + 0.2, 0, 0.3)
 
     # ---------------- pop-up action words (outside the camera)
     pops = []
 
     def popword(text, t, col):
         i = len(pops)
-        x = 960 + rnd.choice([-1, 1]) * rnd.uniform(300, 640)
-        y = rnd.uniform(150, 330)
+        side = -1 if i % 2 == 0 else 1
+        x = 960 + side * (470 + (i % 3) * 70)
+        y = 170 + ((i // 2) % 2) * 175
         pops.append(f'<div class="abs pop" id="pw{i}" style="left:{x:.0f}px;top:{y:.0f}px;color:{col}">{text}</div>')
-        st.set(f"#pw{i}", {"opacity": 1, "scale": 0, "rotation": rnd.uniform(-14, 14)}, t - 0.02)
-        st.tw(f"#pw{i}", {"scale": 1, "duration": 0.25, "ease": "back.out(3)"}, t)
-        st.tw(f"#pw{i}", {"scale": 0.2, "opacity": 0, "duration": 0.25, "ease": "power2.in"}, t + 0.55)
+        st.set(f"#pw{i}", {"opacity": 1, "scale": 0, "rotation": side * rnd.uniform(6, 14)}, t - 0.02)
+        st.tw(f"#pw{i}", {"scale": 1, "duration": 0.22, "ease": "back.out(3)"}, t)
+        st.tw(f"#pw{i}", {"scale": 0.2, "opacity": 0, "duration": 0.2, "ease": "power2.in"}, t + 0.42)
 
     # ---------------- intro
     st.overlay('<div class="abs" id="title"><div>' + "".join(f'<span>{c if c != " " else "&nbsp;"}</span>' for c in "Move With Me!") + '</div></div>', ui=True)
@@ -97,23 +105,36 @@ def main():
     st.tw("#title span", {"y": 0, "opacity": 1, "duration": 0.75, "ease": "bounce.out", "stagger": 0.05}, 0.4)
     for i in range(int(max(1, (first - 2.0) / 1.0))):
         st.tw("#title", {"scale": 1.06 if i % 2 == 0 else 1, "duration": 0.5, "ease": "sine.inOut"}, 1.6 + i * 1.0)
-    st.tw("#title", {"scale": 0.2, "opacity": 0, "duration": 0.45, "ease": "back.in(1.6)"}, max(2.4, first - 1.4))
-    order = ["mo", "zara", "biscuit", "mom", "dad", "grandpa"]
-    for i, n in enumerate(order):
-        t = 0.6 + i * 0.45
-        st.enter(n, t, frm="left" if slots[n] < 960 else "right", dur=1.7)
+    st.tw("#title", {"scale": 0.2, "opacity": 0, "duration": 0.45, "ease": "back.in(1.6)"}, max(2.8, first - 1.4) if first >= 6 else 3.2)
+    walk_in = first >= 6.0
+    if walk_in:
+        order = ["mo", "zara", "biscuit", "mom", "dad", "grandpa"]
+        for i, n in enumerate(order):
+            st.enter(n, 0.6 + i * 0.45, frm="left" if slots[n] < 960 else "right", dur=1.7)
+        ready = 5.6
+    else:   # singing starts at once: open on the family already in the garden, Mo front and centre
+        for n in people:
+            st.set(f"#c-{n}", {"opacity": 1}, 0)
+        st.set("#fade", {"opacity": 1}, 0)
+        st.tw("#fade", {"opacity": 0, "duration": 0.5}, 0.05)
+        ready = 0.0
+        st.set("#title", {"y": -120, "scale": 0.62}, 0)
     for n in people:
         st.blinks(n, 0, D - 1)
-        st.bob(n, 3.5, end_card, beat, 4)
-    st.tw("#cl0", {"x": 220, "duration": D, "ease": "none"}, 0)
-    st.tw("#cl1", {"x": -160, "duration": D, "ease": "none"}, 0)
-    st.tw("#cl2", {"x": 140, "duration": D, "ease": "none"}, 0)
-    st.tw("#cl3", {"x": -90, "duration": D, "ease": "none"}, 0)
-    st.tw("#sunrays", {"rotation": 180, "svgOrigin": "0 0", "duration": D, "ease": "none"}, 0)
+        st.bob(n, b0 + beat * max(0, round((3.5 - b0) / beat)), end_card, beat, 4)
+    scene2d.animate(st, D, beat)
 
     # lines 0-1 intro + 2-5 verse 1: Mo
     v1_end = T[5]["end"]
-    feature([("mo", 960)], first, v1_end, 1.25)
+    if walk_in:
+        feature([("mo", 960)], first, v1_end, 1.25)
+    else:
+        st.set("#c-mo", {"x": 960 - slots["mo"], "scale": 1.18, "transformOrigin": "50% 100%", "zIndex": 40}, 0)
+        st.set("#cam", {"scale": 1.12, "y": 40}, 0)
+        st.tw("#c-mo", {"x": 0, "scale": 1, "duration": 0.8, "ease": "power2.inOut"}, v1_end + 0.1)
+        st.walk_legs("mo", v1_end + 0.1, v1_end + 0.9, 0.22)
+        st.set("#c-mo", {"zIndex": 15}, v1_end + 0.9)
+        st.camera(v1_end + 0.1, 1.0, 0, 0, 0.9)
     st.wave("mo", T[0]["start"], max(1.6, T[0]["end"] - T[0]["start"] + 0.3))
     nums = {"one": "1", "two": "2", "three": "3"}
     for tok, t in wtimes(1, 1, "one", "two", "three"):
@@ -141,8 +162,8 @@ def main():
             for n in people:
                 st.hop(n, t, 110, 0.55)
             popword("WHEE!", t, "#a259ff")
-        st.tw("#cam", {"scale": 1.04, "duration": (t1 - t0) / 2, "ease": "sine.inOut"}, t0)
-        st.tw("#cam", {"scale": 1.0, "duration": (t1 - t0) / 2, "ease": "sine.inOut"}, t0 + (t1 - t0) / 2)
+        st.camera(t0, 1.05, 10, 0, (t1 - t0) / 2, "sine.inOut")
+        st.camera(t0 + (t1 - t0) / 2, 1.0, 0, 0, (t1 - t0) / 2, "sine.inOut")
 
     chorus(6)
 
@@ -186,7 +207,7 @@ def main():
             popword("JUMP!", t, "#3ec300")
 
     # verse 5: Mom and Dad spin
-    feature([("mom", 820), ("dad", 1100)], T[26]["start"], T[29]["end"], 1.12)
+    feature([("mom", 840), ("dad", 1080)], T[26]["start"], T[29]["end"], 1.12)
     st.sing("mom", words_of(26, 29))
     st.sing("dad", words_of(26, 29))
     for tok, t in wtimes(26, 29, "spin", "round"):
