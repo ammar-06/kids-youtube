@@ -341,6 +341,137 @@ def f_tiptoe(a, t, b, n):
         body(a, t + i * b + b / 2, b / 2, scaleY=1, y=0)
 
 
+@arm_pat("pump")
+def a_pump(a, t, b, n):
+    for i in range(n):
+        up = i % 2 == 0
+        arms(a, t + i * b, b * 0.4, r=125 if up else 60, l=-125 if up else -60, fr=-10 if up else -80, fl=10 if up else 80, ease="power3.out")
+
+
+@arm_pat("chop")
+def a_chop(a, t, b, n):
+    for i in range(n):
+        s, o = ("r", "l") if i % 2 == 0 else ("l", "r")
+        hands_to(a, t + i * b, b * 0.3, {s: out_pt(a, s, 0.5, -0.3)}, "power2.out")
+        hands_to(a, t + i * b + b * 0.3, b * 0.3, {s: mid_pt(a, s, 1.2, 0.55)}, "power3.in")
+        hands_to(a, t + i * b, b * 0.5, {o: mid_pt(a, o, 1.8, 0.4)})
+
+
+@arm_pat("bird")
+def a_bird(a, t, b, n):
+    for i in range(n * 2):
+        k = i % 2 == 0
+        arms(a, t + i * b / 2, b / 2, r=110 if k else 70, l=-110 if k else -70, fr=20 if k else -25, fl=-20 if k else 25)
+
+
+@arm_pat("clap_high_low")
+def a_clap_high_low(a, t, b, n):
+    for i in range(n):
+        fy = 0.12 if i % 2 == 0 else 0.62
+        hands_to(a, t + i * b, b * 0.55, {s: mid_pt(a, s, 3.0, fy) for s in "rl"})
+        hands_to(a, t + i * b + b * 0.55, b * 0.45, {s: mid_pt(a, s, 1.0, fy) for s in "rl"}, "power2.in")
+
+
+@arm_pat("wave_both")
+def a_wave_both(a, t, b, n):
+    arms(a, t, b * 0.5, r=105, l=-105, fr=45, fl=-45, ease="back.out(1.6)")
+    for i in range(1, n * 2):
+        k = i % 2 == 0
+        arms(a, t + i * b / 2, b / 2, fr=45 if k else 15, fl=-45 if k else -15)
+
+
+@arm_pat("scoop")
+def a_scoop(a, t, b, n):
+    for i in range(n):
+        s = "r" if i % 2 == 0 else "l"
+        o = "l" if s == "r" else "r"
+        hands_to(a, t + i * b, b * 0.5, {s: out_pt(a, s, 0.4, 0.85), o: mid_pt(a, o, 1.6, 0.4)})
+        hands_to(a, t + i * b + b * 0.5, b * 0.5, {s: mid_pt(a, s, 1.2, 0.05)}, "power2.out")
+
+
+@arm_pat("cheer_alt")
+def a_cheer_alt(a, t, b, n):
+    for i in range(n):
+        up, dn = ("r", "l") if i % 2 == 0 else ("l", "r")
+        su, sd = (1 if up == "r" else -1), (1 if dn == "r" else -1)
+        arms(a, t + i * b, b * 0.4, **{up: 125 * su, f"f{up}": -8 * su, dn: 70 * sd, f"f{dn}": -20 * sd}, ease="back.out(2)")
+
+
+@arm_pat("hug_self")
+def a_hug_self(a, t, b, n):
+    hands_to(a, t, b * 0.5, {s: (S(a, "l" if s == "r" else "r")[0] - screen(a, s) * hr(a) * 0.4, S(a, s)[1] + hr(a) * 1.3) for s in "rl"})
+    eyes_closed(a, t + b * 0.5)
+    eyes_closed(a, t + n * b - 0.1, False)
+
+
+@arm_pat("lasso")
+def a_lasso(a, t, b, n):
+    arms(a, t, b * 0.4, r=125, fr=10)
+    for i in range(n * 4):
+        arms(a, t + b * 0.4 + i * b / 4, b / 4, fr=10 + 40 * math.sin(i * math.pi / 2), r=125 + 8 * math.cos(i * math.pi / 2), ease="none")
+    hands_to(a, t, b * 0.4, {"l": _touch_target(a, "l", "hips")[0]})
+
+
+@feet_pat("stomp")
+def f_stomp(a, t, b, n):
+    for i in range(n):
+        s = "r" if i % 2 == 0 else "l"
+        legs_front(a, t + i * b, s, 40, b * 0.4, "power2.out")
+        legs_front(a, t + i * b + b * 0.4, s, 0, b * 0.15, "power3.in")
+        body(a, t + i * b + b * 0.55, 0.05, scaleY=0.95, scaleX=1.03)
+        body(a, t + i * b + b * 0.6, b * 0.35, "back.out(3)", scaleY=1, scaleX=1)
+
+
+@feet_pat("wiggle")
+def f_wiggle(a, t, b, n):
+    for i in range(n * 2):
+        body(a, t + i * b / 2, b / 2, rotation=6 if i % 2 == 0 else -6, skewX=5 if i % 2 == 0 else -5)
+    body(a, t + n * b, 0.2, rotation=0, skewX=0)
+
+
+@feet_pat("knee_up")
+def f_knee_up(a, t, b, n):
+    for i in range(n):
+        s = "r" if i % 2 == 0 else "l"
+        legs_front(a, t + i * b, s, 64, b / 2, "power2.out")
+        legs_front(a, t + i * b + b / 2, s, 0, b / 2, "sine.in")
+        hop(a, t + i * b, 16, b)
+
+
+@feet_pat("side_hop")
+def f_side_hop(a, t, b, n):
+    x0 = a.x
+    for i in range(n):
+        k = 1 if i % 2 == 0 else -1
+        hop(a, t + i * b, 40, b)
+        slide(a, t + i * b, x0 + 30 * k, b, "sine.inOut")
+    slide(a, t + n * b, x0, 0.2)
+
+
+@feet_pat("spin")
+def f_spin(a, t, b, n):
+    for i in range(0, n, 2):
+        spin_views(a, t + i * b, b * 2)
+
+
+@feet_pat("bob_low")
+def f_bob_low(a, t, b, n):
+    for i in range(n):
+        body(a, t + i * b, b / 2, "power2.out", scaleY=0.9, scaleX=1.04, y=0)
+        body(a, t + i * b + b / 2, b / 2, scaleY=0.96, scaleX=1.02)
+    body(a, t + n * b, 0.2, scaleY=1, scaleX=1)
+
+
+@feet_pat("lean")
+def f_lean(a, t, b, n):
+    for i in range(n):
+        k = 1 if (i // 2) % 2 == 0 else -1
+        body(a, t + i * b, b, rotation=10 * k, x=14 * k)
+        legs_front(a, t + i * b, "l" if k > 0 else "r", 24, b / 2)
+        legs_front(a, t + i * b + b / 2, "l" if k > 0 else "r", 0, b / 2, "sine.in")
+    body(a, t + n * b, 0.2, rotation=0, x=0)
+
+
 def _make(an, fn):
     def step(a, t, beat=0.45, n=8):
         t = front(a, t)
