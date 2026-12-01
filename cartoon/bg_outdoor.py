@@ -106,7 +106,7 @@ def farm(k):
         k.add("props", pond(k, X(380), 960, 0.9))
         k.add("props", chicken(k, X(1300), 980, 1.0) + chicken(k, X(1420), 940, 0.85, "#c86a3a"))
         k.add("props", haybale(X(1780), 990, 1.0))
-    k.add("front", k.bush(X(70), 1090, 1.1))
+    k.add("props", k.bush(X(70), 1090, 1.1))
     k.butterflies(2)
     if k.night:
         k.fireflies(14)
@@ -129,7 +129,7 @@ def meadow(k):
         k.add("props", f'<g transform="translate({X(180) + (70 if not k.mirror else -70):.0f} 690)"><g id="{sw}"><path d="M-30 0 L-30 200 M30 0 L30 200" stroke="#8a6a4a" stroke-width="5"/>'
                        f'<rect x="-46" y="196" width="92" height="16" rx="6" fill="#ff6f6f"/></g></g>')
         k.anim(lambda st, t0, t1: st.tw(f"#{sw}", {"rotation": 14, "svgOrigin": "0 0", "duration": 1.4, "yoyo": True, "repeat": int((t1 - t0) / 1.4) + 1, "ease": "sine.inOut"}, t0))
-    k.add("front", k.bush(X(1860), 1100, 1.2, berries="#ff4a6a") + k.bush(X(80), 1110, 1.0))
+    k.add("props", k.bush(X(1860), 1100, 1.2, berries="#ff4a6a") + k.bush(X(80), 1110, 1.0))
     k.butterflies(3)
     if k.night:
         k.fireflies(18)
