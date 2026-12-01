@@ -472,6 +472,114 @@ def f_lean(a, t, b, n):
     body(a, t + n * b, 0.2, rotation=0, x=0)
 
 
+@arm_pat("clap_twice")
+def a_clap_twice(a, t, b, n):
+    for i in range(n):
+        for j in range(2):
+            tt = t + i * b + j * b / 2
+            hands_to(a, tt, b * 0.3, {s: mid_pt(a, s, 2.8, 0.42) for s in "rl"})
+            hands_to(a, tt + b * 0.3, b * 0.2, {s: mid_pt(a, s, 1.0, 0.42) for s in "rl"}, "power2.in")
+
+
+@arm_pat("point_down_up")
+def a_point_down_up(a, t, b, n):
+    for i in range(n):
+        s = "r" if (i // 2) % 2 == 0 else "l"
+        o = "l" if s == "r" else "r"
+        fy = -0.8 if i % 2 == 0 else 0.85
+        hands_to(a, t + i * b, b * 0.4, {s: out_pt(a, s, 0.4, fy), o: mid_pt(a, o, 1.5, 0.45)}, "power3.out")
+
+
+@arm_pat("sprinkle")
+def a_sprinkle(a, t, b, n):
+    for i in range(n):
+        s = "r" if i % 2 == 0 else "l"
+        hands_to(a, t + i * b, b * 0.4, {s: mid_pt(a, s, 1.2, 0.2)})
+        hands_to(a, t + i * b + b * 0.4, b * 0.6, {s: out_pt(a, s, 0.7, 0.25)}, "power2.out")
+
+
+@arm_pat("tick_tock")
+def a_tick_tock(a, t, b, n):
+    for i in range(n):
+        k = 1 if i % 2 == 0 else -1
+        hands_to(a, t + i * b, b * 0.3, {s: (mid_pt(a, s, 0.8, 0.6)[0] + 50 * k, mid_pt(a, s, 0.8, 0.6)[1] - 10) for s in "rl"}, "power3.out")
+
+
+@arm_pat("shake_hands")
+def a_shake_hands(a, t, b, n):
+    for i in range(n * 3):
+        k = 1 if i % 2 == 0 else -1
+        arms(a, t + i * b / 3, b / 3, r=60 + 10 * k, l=-60 + 10 * k, fr=-40 + 20 * k, fl=40 + 20 * k)
+
+
+@arm_pat("reach_sky")
+def a_reach_sky(a, t, b, n):
+    for i in range(n):
+        s = "r" if i % 2 == 0 else "l"
+        o = "l" if s == "r" else "r"
+        sg, so = (1 if s == "r" else -1), (1 if o == "r" else -1)
+        arms(a, t + i * b, b * 0.6, **{s: 140 * sg, f"f{s}": 0, o: 100 * so, f"f{o}": 30 * so})
+
+
+@arm_pat("fishing_reel")
+def a_fishing_reel(a, t, b, n):
+    steps = n * 4
+    for i in range(steps):
+        ang = i * math.pi / 2
+        c = mid_pt(a, "r", 1.2, 0.35)
+        hands_to(a, t + i * b / 4, b / 4, {"r": (c[0] + 16 * math.cos(ang), c[1] + 16 * math.sin(ang)), "l": mid_pt(a, "l", 1.2, 0.3)}, "none")
+
+
+@arm_pat("bow_arms")
+def a_bow_arms(a, t, b, n):
+    for i in range(n):
+        k = i % 2 == 0
+        arms(a, t + i * b, b * 0.5, r=95 if k else 20, l=-20 if k else -95, fr=70 if k else 0, fl=0 if k else -70)
+
+
+@feet_pat("toe_tap")
+def f_toe_tap(a, t, b, n):
+    for i in range(n):
+        s = "r" if (i // 2) % 2 == 0 else "l"
+        legs_front(a, t + i * b, s, 14, b * 0.3, "power2.out")
+        legs_front(a, t + i * b + b * 0.3, s, 0, b * 0.3, "power2.in")
+
+
+@feet_pat("bounce_turn")
+def f_bounce_turn(a, t, b, n):
+    for i in range(n):
+        body(a, t + i * b, b / 2, "power2.out", y=-14)
+        body(a, t + i * b + b / 2, b / 2, "power2.in", y=0)
+    spin_views(a, t + (n // 2) * b, b * 2)
+
+
+@feet_pat("cross_step")
+def f_cross_step(a, t, b, n):
+    for i in range(n):
+        s = "r" if i % 2 == 0 else "l"
+        sg = -1 if a.mod.PIV[a.view][f"leg-{s}"][0] < 200 else 1
+        a.tw(f".vw-{a.view} .p-leg-{s}", {"x": -sg * 22, "duration": b / 2}, t + i * b)
+        a.tw(f".vw-{a.view} .p-leg-{s}", {"x": 0, "duration": b / 2}, t + i * b + b / 2)
+        body(a, t + i * b, b, rotation=4 if i % 2 == 0 else -4)
+    body(a, t + n * b, 0.2, rotation=0)
+
+
+@feet_pat("jump_turn")
+def f_jump_turn(a, t, b, n):
+    for i in range(n):
+        hop(a, t + i * b, 50 if i % 4 == 3 else 25, b)
+    spin_views(a, t + (n - 2) * b, b * 2)
+
+
+@feet_pat("sway_dip")
+def f_sway_dip(a, t, b, n):
+    for i in range(n):
+        k = 1 if i % 2 == 0 else -1
+        body(a, t + i * b, b / 2, rotation=8 * k, scaleY=0.9)
+        body(a, t + i * b + b / 2, b / 2, scaleY=1)
+    body(a, t + n * b, 0.2, rotation=0)
+
+
 def _make(an, fn):
     def step(a, t, beat=0.45, n=8):
         t = front(a, t)
