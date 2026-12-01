@@ -19,15 +19,17 @@ class Actor:
     def __init__(self, st, aid, mod, x, ground, height, z=10):
         self.st, self.id, self.mod = st, aid, mod
         self.x, self.ground, self.h = x, ground, height
-        self.w = height * 400 / 640
-        self.k = height / 640.0          # px per viewBox unit
+        self.vbh = getattr(mod, "VB_H", 640)
+        self.sole = getattr(mod, "SOLE", 632)
+        self.w = height * 400 / self.vbh
+        self.k = height / float(self.vbh)   # px per viewBox unit
         self.z = z
         self.view, self.dir = "front", 1
         self.sel = f"#{aid}"
 
     # ------------------------------------------------------------------ plumbing
     def html(self):
-        return (f'<div class="actor" id="{self.id}" style="position:absolute;left:{self.x - self.w / 2:.1f}px;top:{self.ground - self.h * 632 / 640:.1f}px;'
+        return (f'<div class="actor" id="{self.id}" style="position:absolute;left:{self.x - self.w / 2:.1f}px;top:{self.ground - self.h * self.sole / self.vbh:.1f}px;'
                 f'width:{self.w:.1f}px;height:{self.h:.1f}px;z-index:{self.z}"><div class="flip" style="width:100%;height:100%">{self.mod.svg()}</div></div>')
 
     def tw(self, sel, props, t, kind="to"):
@@ -45,7 +47,7 @@ class Actor:
 
     def all(self, props, t, dur=None, ease="sine.inOut"):
         """bob / squash / lean of the whole figure about the feet (viewBox units)"""
-        p = dict(props, svgOrigin="200 632")
+        p = dict(props, svgOrigin=f"200 {self.sole}")
         if dur is None:
             self.tw(".p-all", p, t, "set")
         else:
@@ -188,6 +190,8 @@ class Actor:
             self.all({"y": round(f["y"], 2), "rotation": round(lean * e, 2)}, ts, du, "none")
             self.rot("head", -lean * e * 0.6 + 2.2 * e * math.sin(4 * math.pi * phi - 0.9), ts, du, "none")
             self.rot("tuft", 7 * e * math.sin(4 * math.pi * phi - 1.6), ts, du, "none")
+            self.rot("skirt", -lean * e * 0.8 + 3.5 * e * math.sin(4 * math.pi * phi - 2.0), ts, du, "none")
+            self.rot("braid", 6 * e * math.sin(2 * math.pi * phi - 1.2) - lean * e, ts, du, "none")
             # world x: speed scales with the envelope so planted feet don't slide
             x += d * v * 0.5 * (frames[i - 1]["e"] + e) * dt
             self.tw("", {"x": round(x - self._x0(), 2), "duration": du, "ease": "none"}, ts)
@@ -231,8 +235,8 @@ class Actor:
         self.all({"scaleY": 1, "scaleX": 1, "y": 0}, t + 0.46, 0.3, "power2.in")
         self.all({"scaleY": 0.9, "scaleX": 1.06}, t + 0.76, 0.07, "power1.out")
         self.all({"scaleY": 1, "scaleX": 1}, t + 0.83, 0.22, "back.out(3)")
-        self.tw(".p-shadow", {"scale": 0.6, "opacity": 0.5, "svgOrigin": "200 630", "duration": 0.32, "ease": "power2.out"}, t + 0.14)
-        self.tw(".p-shadow", {"scale": 1, "opacity": 1, "svgOrigin": "200 630", "duration": 0.3, "ease": "power2.in"}, t + 0.46)
+        self.tw(".p-shadow", {"scale": 0.6, "opacity": 0.5, "svgOrigin": f"200 {self.sole}", "duration": 0.32, "ease": "power2.out"}, t + 0.14)
+        self.tw(".p-shadow", {"scale": 1, "opacity": 1, "svgOrigin": f"200 {self.sole}", "duration": 0.3, "ease": "power2.in"}, t + 0.46)
         if arms:
             s_r, s_l = (1, -1) if self.view != "back" else (-1, 1)
             # hands up beside the head (straight up would hide them behind it)

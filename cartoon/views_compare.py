@@ -23,7 +23,7 @@ for i, v in enumerate(mod.VIEWS):
         s = s.replace(f'<g class="vw vw-{w}" opacity="0">', f'<g class="vw vw-{w}">')
         s = s.replace(f'<g class="vw vw-{w}">', f'<g class="vw vw-{w}" opacity="{1 if w == v else 0}">')
     # ids must be unique per copy on the page
-    s = s.replace('id="m4-', f'id="c{i}-m4-').replace("url(#m4-", f"url(#c{i}-m4-")
+    s = s.replace('id="', f'id="c{i}-').replace("url(#", f"url(#c{i}-")
     cells.append(f'<div style="position:absolute;left:{60 + i * 465}px;top:520px;width:340px;height:544px">{s}</div>')
 html = f'''<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=1920, height=1080"><title>views</title>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
