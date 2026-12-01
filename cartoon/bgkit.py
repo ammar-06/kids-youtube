@@ -19,6 +19,7 @@ Writing a theme:
 """
 import math
 import random
+import zlib
 
 S = '<svg width="1920" height="1080" viewBox="0 0 1920 1080" style="position:absolute;left:0;top:0;overflow:visible">'
 TIMES = ("morning", "day", "sunset", "night")
@@ -68,7 +69,7 @@ def look_id(n, t, w, l):
 
 def build(name, time="day", weather="clear", layout=0, p="bg_", seed=None):
     th = THEMES[name]
-    k = Ctx(p, time, weather, layout, seed if seed is not None else hash((name, layout)) % 10007, th["kind"])
+    k = Ctx(p, time, weather, layout, seed if seed is not None else zlib.crc32(f"{name}/{layout}".encode()) % 10007, th["kind"])
     th["fn"](k)
     return k.svgs() + (k.animate,)
 
