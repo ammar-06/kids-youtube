@@ -6,11 +6,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 from rig2d import Stage  # noqa: E402
-import scene2d, moves4  # noqa: E402
+import scene2d, moves4, moves4b  # noqa: E402
 from actor4 import Actor  # noqa: E402
 
-TRAVEL = {"walk": "dx", "run": "dx", "skip": "dx", "tiptoe": "dx", "cartwheel": "dx", "roll": "dx", "airplane": "dx"}
-DIST = {"walk": 420, "run": 700, "skip": 560, "tiptoe": 300, "cartwheel": 520, "roll": 420, "airplane": 560}
+TRAVEL = {"frog_jump": "dx", "bunny_hop": "dx", "kangaroo_hop": "dx", "penguin_waddle": "dx", "bird_fly": "dx", "moonwalk": "dx", "walk": "dx", "run": "dx", "skip": "dx", "tiptoe": "dx", "cartwheel": "dx", "roll": "dx", "airplane": "dx"}
+DIST = {"frog_jump": 360, "bunny_hop": 300, "kangaroo_hop": 420, "penguin_waddle": 260, "bird_fly": 480, "moonwalk": 320, "walk": 420, "run": 700, "skip": 560, "tiptoe": 300, "cartwheel": 520, "roll": 420, "airplane": 560}
 
 
 def main():

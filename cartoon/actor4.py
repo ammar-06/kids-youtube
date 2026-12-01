@@ -51,7 +51,7 @@ class Actor:
 
     def all(self, props, t, dur=None, ease="sine.inOut"):
         """bob / squash / lean of the whole figure about the feet (viewBox units)"""
-        p = dict(props, svgOrigin=f"200 {self.sole}")
+        p = dict(props, svgOrigin=f"200 {self.sole}", smoothOrigin=False)
         if dur is None:
             self.tw(".p-all", p, t, "set")
         else:
