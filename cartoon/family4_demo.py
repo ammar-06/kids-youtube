@@ -65,8 +65,8 @@ def main():
     for i, a in enumerate(A.values()):
         a.turn("back", 1, T2 + 0.06 * i)
     tb = T2 + 0.6
-    gp.rot("arm-l", -104, tb, 0.28, "back.out(1.6)")   # seen from behind his left arm is on screen-left
-    gp.rot("fore-l", -34, tb, 0.28)
+    gp.rot("arm-l", 96, tb, 0.28, "back.out(1.6)")     # seen from behind his left arm is on screen-left: point out and up
+    gp.rot("fore-l", 22, tb, 0.28)
     mo.rot("head", 6, tb, 0.3); zara.rot("head", -5, tb, 0.3)
     bis.wag(tb, tb + 0.9)
     gp.rot("arm-l", 0, tb + 1.0, 0.3); gp.rot("fore-l", 0, tb + 1.0, 0.3)

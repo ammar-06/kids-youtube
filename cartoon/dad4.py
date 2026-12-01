@@ -134,8 +134,7 @@ def back():
     ears = "".join(f'<ellipse cx="{x}" cy="174" rx="18" ry="25" fill="{G("skin")}"/>' for x in (110, 290))
     face = f'<ellipse cx="200" cy="160" rx="94" ry="108" fill="{G("skin")}"/>'
     hair = ('<path d="M108 170 Q100 40 200 36 Q300 40 292 170 Q290 226 250 246 Q200 256 150 246 Q110 226 108 170z" fill="url(#dd4-hair)"/>'
-            '<path d="M150 66 Q200 50 250 66" fill="none" stroke="#4a4452" stroke-width="5" stroke-linecap="round" opacity="0.45"/>'
-            '<path d="M126 238 Q140 262 160 266 M274 238 Q260 262 240 266" fill="none" stroke="#141118" stroke-width="10" stroke-linecap="round"/>')
+            '<path d="M150 66 Q200 50 250 66" fill="none" stroke="#4a4452" stroke-width="5" stroke-linecap="round" opacity="0.45"/>')
     head = f'<g class="p-head">{ears}{face}{hair}</g>'
     pockets = ''.join(f'<path d="M{x - 22} 626 L{x + 22} 626 L{x + 20} 664 L{x} 672 L{x - 20} 664z" fill="none" stroke="#7a98c4" stroke-width="3"/>' for x in (164, 236))
     body = (f'<g class="p-body"><rect x="179" y="250" width="42" height="60" rx="12" fill="{PAL["SKIN_D"]}"/>{polo(collar=False)}</g>')
