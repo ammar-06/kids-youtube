@@ -134,14 +134,18 @@ class Kit:
         return (f'<path d="M{cx - w} {top} Q{cx} {top - 20} {cx + w} {top} L{cx + w - 2} {top + length} Q{cx} {top + length + 14} {cx - w + 2} {top + length}z" fill="{self.G(grad)}"/>'
                 f'<path d="M{cx - w + 2} {top + length} Q{cx} {top + length + 14} {cx + w - 2} {top + length}" fill="none" stroke="{hem}" stroke-width="6" stroke-linecap="round"/>')
 
-    def leg_side(self, side, far, hip, knee, ankle, sock, shoe_svg, top=None, w1=38, w2=34, dx=8, sock_h=24):
-        """bending side-view leg. shoe_svg(ax, ay, far) draws the shoe (inside the foot group). top = svg drawn on the thigh (shorts / trouser)"""
+    def leg_side(self, side, far, hip, knee, ankle, sock, shoe_svg, top=None, w1=38, w2=34, dx=8, sock_h=24, cols=None):
+        """bending side-view leg. shoe_svg(ax, ay, far) draws the shoe (inside the foot group). top = svg drawn on the thigh (shorts / trouser)
+        cols = (near fill, near edge, near light, far fill, far edge) for trousers"""
         pal = self.pal
         hx, hy = hip
         kx, ky = knee
         ax, ay = ankle
         d = dx if far else 0
-        sk, dk, lt = (pal["SKINF"], pal["SKINF_D"], None) if far else (pal["SKIN"], pal["SKIN_D"], pal["SKIN_L"])
+        if cols:
+            sk, dk, lt = (cols[3], cols[4], None) if far else (cols[0], cols[1], cols[2])
+        else:
+            sk, dk, lt = (pal["SKINF"], pal["SKINF_D"], None) if far else (pal["SKIN"], pal["SKIN_D"], pal["SKIN_L"])
         sc = f"p-shin-{side}"
         sock_svg = (f'<rect x="{ax - w2 / 2 - 3 + d}" y="{ay - sock_h + 2}" width="{w2 + 6}" height="{sock_h}" rx="9" fill="{self.G(sock + ("f" if far else ""))}"/>') if sock else ""
         return (f'<g class="p-leg-{side}">'
