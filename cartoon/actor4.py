@@ -192,6 +192,9 @@ class Actor:
             self.rot("tuft", 7 * e * math.sin(4 * math.pi * phi - 1.6), ts, du, "none")
             self.rot("skirt", -lean * e * 0.8 + 3.5 * e * math.sin(4 * math.pi * phi - 2.0), ts, du, "none")
             self.rot("braid", 6 * e * math.sin(2 * math.pi * phi - 1.2) - lean * e, ts, du, "none")
+            self.rot("tail", 18 * e * math.sin(4 * math.pi * phi), ts, du, "none")
+            for ear, sg in (("ear-r", 1), ("ear-l", -1)):
+                self.rot(ear, sg * 5 * e * math.sin(4 * math.pi * phi - 1.4) - lean * e * 0.8, ts, du, "none")
             # world x: speed scales with the envelope so planted feet don't slide
             x += d * v * 0.5 * (frames[i - 1]["e"] + e) * dt
             self.tw("", {"x": round(x - self._x0(), 2), "duration": du, "ease": "none"}, ts)
@@ -249,7 +252,22 @@ class Actor:
         self.rot("tuft", -14, t + 0.14, 0.3)
         self.rot("tuft", 10, t + 0.5, 0.25)
         self.rot("tuft", 0, t + 0.8, 0.3, "elastic.out(1, 0.4)")
+        for ear, sg in (("ear-r", 1), ("ear-l", -1)):     # floppy ears lift on the way up, flap on landing
+            self.rot(ear, sg * 22, t + 0.14, 0.3)
+            self.rot(ear, -sg * 8, t + 0.5, 0.25)
+            self.rot(ear, 0, t + 0.8, 0.4, "elastic.out(1, 0.4)")
         return t + 1.05
+
+    def wag(self, t0, t1, speed=0.14, amp=24):
+        """happy tail wag (dogs); ears bounce a little with it"""
+        n = max(2, int((t1 - t0) / speed))
+        for i in range(n):
+            self.rot("tail", amp if i % 2 == 0 else -amp * 0.6, t0 + i * speed, speed)
+        self.rot("tail", 0, t0 + n * speed, 0.2)
+        for ear, sg in (("ear-r", 1), ("ear-l", -1)):
+            self.rot(ear, sg * 6, t0, 0.2)
+            self.rot(ear, 0, t0 + n * speed, 0.4, "elastic.out(1, 0.4)")
+        return t0 + n * speed
 
     def idle(self, t0, t1, beat=0.6):
         """soft breathing while standing"""

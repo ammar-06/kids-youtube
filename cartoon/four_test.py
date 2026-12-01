@@ -18,6 +18,8 @@ a.wave(0.2, 1.2, "l"); a.talk(0.3, 1.1)
 t = a.turn("side", 1, 1.5)
 t = a.walk(t, 1100)
 t = a.turn("3q", 1, t)
+if "tail" in mod.PIV["3q"]:
+    a.wag(t, t + 0.6)
 t = a.turn("front", 1, t + 0.4)
 t = a.jump(t)
 t = a.run(t, 640)
