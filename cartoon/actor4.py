@@ -29,8 +29,12 @@ class Actor:
 
     # ------------------------------------------------------------------ plumbing
     def html(self):
+        import rig4
+        svg = self.mod.svg()
+        assert svg.endswith("</g></svg>")
+        svg = svg[:-len("</g></svg>")] + rig4.rubber_svg(self.mod) + "</g></svg>"
         return (f'<div class="actor" id="{self.id}" style="position:absolute;left:{self.x - self.w / 2:.1f}px;top:{self.ground - self.h * self.sole / self.vbh:.1f}px;'
-                f'width:{self.w:.1f}px;height:{self.h:.1f}px;z-index:{self.z}"><div class="flip" style="width:100%;height:100%">{self.mod.svg()}</div></div>')
+                f'width:{self.w:.1f}px;height:{self.h:.1f}px;z-index:{self.z}"><div class="flip" style="width:100%;height:100%">{svg}</div></div>')
 
     def tw(self, sel, props, t, kind="to"):
         self.st.tw(f"{self.sel} {sel}" if sel else self.sel, props, max(0.0, t), kind)
@@ -118,7 +122,7 @@ class Actor:
         self.tw(".p-pupils", {"x": dx, "y": dy, "duration": dur}, t)
 
     # ------------------------------------------------------------------ locomotion (side view)
-    def _gait(self, t0, x1, cycle, A, K, sf, lean, arm_a, elbow0, elbow1, flight, n=14, ramp=0.3):
+    def _gait(self, t0, x1, cycle, A, K, sf, lean, arm_a, elbow0, elbow1, flight, n=14, ramp=0.3, arms=True):
         """sampled gait: stance foot stays planted (hip height + body speed follow the stance leg)."""
         mod, L = self.mod, self.mod.LEG_LEN
         d = 1 if x1 >= self.x else -1
@@ -183,7 +187,7 @@ class Actor:
                 self.rot(f"leg-{side}", -th, ts, du, "none")
                 self.rot(f"shin-{side}", kn, ts, du, "none")
                 self.rot(f"foot-{side}", ft - (-th + kn), ts, du, "none")
-            for side, ph in (("r", phi), ("l", (phi + 0.5) % 1.0)):
+            for side, ph in ((("r", phi), ("l", (phi + 0.5) % 1.0)) if arms else ()):
                 sw = -math.cos(2 * math.pi * ph)                      # +1 = arm fully forward (opposite its leg)
                 self.rot(f"arm-{side}", -arm_a * e * sw, ts, du, "none")
                 self.rot(f"fore-{side}", -(elbow0 + (elbow1 - elbow0) * (0.5 + 0.5 * sw)) * e, ts, du, "none")
