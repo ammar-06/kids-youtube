@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 from rig2d import Stage  # noqa: E402
-import scene2d, moves4, moves4b  # noqa: E402
+import scene2d, moves4, moves4b, moves4_steps  # noqa: E402
 from actor4 import Actor  # noqa: E402
 
 TRAVEL = {"frog_jump": "dx", "bunny_hop": "dx", "kangaroo_hop": "dx", "penguin_waddle": "dx", "bird_fly": "dx", "moonwalk": "dx", "walk": "dx", "run": "dx", "skip": "dx", "tiptoe": "dx", "cartwheel": "dx", "roll": "dx", "airplane": "dx"}
@@ -38,10 +38,11 @@ def main():
         t0, x0 = t, a.x
         t = moves4.do(a, n, t, **kw)
         log.append({"move": n, "t0": round(t0, 2), "t1": round(t, 2), "x0": x0, "x1": a.x, "h": H})
-        st.overlay(f'<div class="abs lbl" id="lb-{n}" style="left:40px;top:30px;font:700 54px sans-serif;color:#fff;'
+        lid = "".join(c if c.isalnum() else "_" for c in n)
+        st.overlay(f'<div class="abs lbl" id="lb-{lid}" style="left:40px;top:30px;font:700 54px sans-serif;color:#fff;'
                    f'text-shadow:0 3px 8px #0008;opacity:0">{n}</div>', ui=True)
-        st.set(f"#lb-{n}", {"opacity": 1}, t0)
-        st.set(f"#lb-{n}", {"opacity": 0}, t)
+        st.set(f"#lb-{lid}", {"opacity": 1}, t0)
+        st.set(f"#lb-{lid}", {"opacity": 0}, t)
         if n not in ("sleep",):
             a.blink(t + 0.05)
         t += 0.35
