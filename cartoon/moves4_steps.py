@@ -100,9 +100,9 @@ def a_roll(a, t, b, n):
 @arm_pat("swim")
 def a_swim(a, t, b, n):
     for i in range(0, n, 2):
-        hands_to(a, t + i * b, b * 0.6, {s: mid_pt(a, s, 0.8, 0.05) for s in "rl"})
-        hands_to(a, t + i * b + b * 0.6, b * 0.9, {s: out_pt(a, s, 0.8, 0.2) for s in "rl"})
-        hands_to(a, t + i * b + b * 1.5, b * 0.5, {s: mid_pt(a, s, 1.8, 0.45) for s in "rl"})
+        hands_to(a, t + i * b, b * 0.4, {s: mid_pt(a, s, 1.0, 0.3) for s in "rl"})           # reach forward from the chest
+        hands_to(a, t + i * b + b * 0.4, b * 0.8, {s: out_pt(a, s, 0.95, -0.02) for s in "rl"})  # big stroke out to the sides
+        hands_to(a, t + i * b + b * 1.2, b * 0.8, {s: out_pt(a, s, 0.55, 0.5) for s in "rl"})   # and round back down
 
 
 @arm_pat("airplane")
@@ -146,8 +146,8 @@ def a_wipe(a, t, b, n):
         s = "r" if (i // 4) % 2 == 0 else "l"
         o = "l" if s == "r" else "r"
         ang = i * math.pi / 2
-        c = out_pt(a, s, 0.5, 0.05)
-        hands_to(a, t + i * b / 4, b / 4, {s: (c[0] + 24 * math.cos(ang), c[1] + 24 * math.sin(ang)), o: mid_pt(a, o, 1.6, 0.6)}, "none")
+        c = out_pt(a, s, 0.72, -0.12)          # wiping a window out to the side: arm well extended, so the elbow never droops
+        hands_to(a, t + i * b / 4, b / 4, {s: (c[0] + 22 * math.cos(ang), c[1] + 22 * math.sin(ang)), o: mid_pt(a, o, 1.6, 0.6)}, "none")
 
 
 @arm_pat("clap_side")
@@ -274,11 +274,10 @@ def f_sway(a, t, b, n):
 def f_kick(a, t, b, n):
     for i in range(n):
         s = "r" if i % 2 == 0 else "l"
-        piv = a.mod.PIV[a.view][f"leg-{s}"]
-        sg = 1 if piv[0] < 200 else -1          # screen-left leg turns clockwise to step outward
-        a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": 24 * sg, "y": -22, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": b * 0.4, "ease": "power2.out"}, t + i * b)
-        a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": 0, "y": 0, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": b * 0.5}, t + i * b + b * 0.45)
-        body(a, t + i * b, b * 0.4, rotation=-4 * sg)
+        sg = 1 if a.mod.PIV[a.view][f"leg-{s}"][0] < 200 else -1
+        legs_front(a, t + i * b, s, 52, b * 0.4, "power2.out")          # a kick towards the camera: the leg comes up and forward
+        legs_front(a, t + i * b + b * 0.45, s, 0, b * 0.5)
+        body(a, t + i * b, b * 0.4, rotation=-3 * sg, y=-6)
     body(a, t + n * b, 0.2, rotation=0)
 
 
@@ -286,11 +285,13 @@ def f_kick(a, t, b, n):
 def f_jack(a, t, b, n):
     for i in range(n):
         hop(a, t + i * b, 36, b)
-        for s in "rl":
-            sg = -1 if a.mod.PIV[a.view][f"leg-{s}"][0] < 200 else 1
-            a.tw(f".vw-{a.view} .p-leg-{s}", {"x": sg * (16 if i % 2 == 0 else 0), "duration": b * 0.5}, t + i * b)
+        for s in "rl":         # feet apart on one beat, together on the next
+            piv = a.mod.PIV[a.view][f"leg-{s}"]
+            sg = 1 if piv[0] < 200 else -1
+            a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": sg * (12 if i % 2 == 0 else 0), "svgOrigin": f"{piv[0]} {piv[1]}", "duration": b * 0.5}, t + i * b)
     for s in "rl":
-        a.tw(f".vw-{a.view} .p-leg-{s}", {"x": 0, "duration": 0.2}, t + n * b)
+        piv = a.mod.PIV[a.view][f"leg-{s}"]
+        a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": 0, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": 0.2}, t + n * b)
 
 
 @feet_pat("squat")
@@ -366,10 +367,19 @@ def a_bird(a, t, b, n):
 
 @arm_pat("clap_high_low")
 def a_clap_high_low(a, t, b, n):
+    hx, hy, hrx, hry = rig4.land(a.mod, a.view)["head"]
+    top = hy - hry - 24
+    high_ok = all(rig4.can_reach(a.mod, a.view, s, cx(a) + screen(a, s) * hr(a) * 0.3, top) for s in "rl")
     for i in range(n):
-        fy = 0.12 if i % 2 == 0 else 0.62
-        hands_to(a, t + i * b, b * 0.55, {s: mid_pt(a, s, 3.0, fy) for s in "rl"})
-        hands_to(a, t + i * b + b * 0.55, b * 0.45, {s: mid_pt(a, s, 1.0, fy) for s in "rl"}, "power2.in")
+        if i % 2 == 0 and high_ok:          # grown-ups clap over the head; the kids' arms can't get past their heads
+            far = {s: (cx(a) + screen(a, s) * hr(a) * 1.6, top + 30) for s in "rl"}
+            meet = {s: (cx(a) + screen(a, s) * hr(a) * 0.3, top) for s in "rl"}
+        else:
+            fy = 0.12 if i % 2 == 0 else 0.62
+            far = {s: mid_pt(a, s, 3.0, fy) for s in "rl"}
+            meet = {s: mid_pt(a, s, 1.0, fy) for s in "rl"}
+        hands_to(a, t + i * b, b * 0.55, far)
+        hands_to(a, t + i * b + b * 0.55, b * 0.45, meet, "power2.in")
 
 
 @arm_pat("wave_both")
@@ -399,7 +409,7 @@ def a_cheer_alt(a, t, b, n):
 
 @arm_pat("hug_self")
 def a_hug_self(a, t, b, n):
-    hands_to(a, t, b * 0.5, {s: (S(a, "l" if s == "r" else "r")[0] - screen(a, s) * hr(a) * 0.4, S(a, s)[1] + hr(a) * 1.3) for s in "rl"})
+    hands_to(a, t, b * 0.5, {s: (S(a, "l" if s == "r" else "r")[0], S(a, s)[1] + R(a, s) * 0.32) for s in "rl"})      # hands on the other upper arm, under the chin
     eyes_closed(a, t + b * 0.5)
     eyes_closed(a, t + n * b - 0.1, False)
 
@@ -407,7 +417,7 @@ def a_hug_self(a, t, b, n):
 @arm_pat("lasso")
 def a_lasso(a, t, b, n):
     arms(a, t, b * 0.4, r=125, fr=10)
-    for i in range(n * 4):
+    for i in range(n * 4 - 2):          # the circles stop in time for the arms to come down with the beat
         arms(a, t + b * 0.4 + i * b / 4, b / 4, fr=10 + 40 * math.sin(i * math.pi / 2), r=125 + 8 * math.cos(i * math.pi / 2), ease="none")
     hands_to(a, t, b * 0.4, {"l": _touch_target(a, "l", "hips")[0]})
 
@@ -526,8 +536,8 @@ def a_fishing_reel(a, t, b, n):
     steps = n * 4
     for i in range(steps):
         ang = i * math.pi / 2
-        c = mid_pt(a, "r", 1.2, 0.35)
-        hands_to(a, t + i * b / 4, b / 4, {"r": (c[0] + 16 * math.cos(ang), c[1] + 16 * math.sin(ang)), "l": mid_pt(a, "l", 1.2, 0.3)}, "none")
+        c = out_pt(a, "r", 0.45, 0.45)          # winding the reel at the hip, the other hand holds the rod out in front
+        hands_to(a, t + i * b / 4, b / 4, {"r": (c[0] + 16 * math.cos(ang), c[1] + 16 * math.sin(ang)), "l": out_pt(a, "l", 0.55, 0.25)}, "none")
 
 
 @arm_pat("bow_arms")
@@ -558,7 +568,7 @@ def f_cross_step(a, t, b, n):
     for i in range(n):
         s = "r" if i % 2 == 0 else "l"
         sg = -1 if a.mod.PIV[a.view][f"leg-{s}"][0] < 200 else 1
-        a.tw(f".vw-{a.view} .p-leg-{s}", {"x": -sg * 22, "duration": b / 2}, t + i * b)
+        a.tw(f".vw-{a.view} .p-leg-{s}", {"x": -sg * 38, "duration": b / 2}, t + i * b)          # far enough to cross in front
         a.tw(f".vw-{a.view} .p-leg-{s}", {"x": 0, "duration": b / 2}, t + i * b + b / 2)
         body(a, t + i * b, b, rotation=4 if i % 2 == 0 else -4)
     body(a, t + n * b, 0.2, rotation=0)

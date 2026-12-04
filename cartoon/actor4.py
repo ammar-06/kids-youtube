@@ -10,6 +10,7 @@ Hyperframes can seek any frame.
 `st` only needs .tw(selector, props, time, kind="to"|"set").
 DOM:  #id (world x / y)  >  .flip (scaleX +-1 = facing)  >  svg  >  .p-all (bob, squash, lean)  >  .vw-<view> ...
 """
+import json
 import math
 import re
 
@@ -115,7 +116,19 @@ class Actor:
             # parts inside a view sit in a translate(DX) wrapper and GSAP reads svgOrigin in their local frame
             ox, oy = str(props["svgOrigin"]).split()[:2]
             props = dict(props, svgOrigin=f"{float(ox) - dx:g} {oy}")
-        self.st.tw(f"{self.sel} {sel}" if sel else self.sel, props, max(0.0, t), kind)
+        full = f"{self.sel} {sel}" if sel else self.sel
+        if "svgOrigin" in props and " .p-" in f" {sel}" and hasattr(self.st, "js"):
+            # A part's pivot is given in its own drawing coordinates. GSAP reads svgOrigin through the part's
+            # current matrix, so on nested parts (a forearm inside the arm) a long run of quick tweens lets the
+            # pivot creep until the forearm floats away. A bbox-relative transformOrigin, worked out from the
+            # untransformed bbox when each tween starts, always lands exactly on the joint.
+            ox, oy = (float(v) for v in str(props["svgOrigin"]).split()[:2])
+            rest = {k: v for k, v in props.items() if k != "svgOrigin"}
+            body = json.dumps(rest)[1:-1]
+            fn = f'function(i,el){{var b=el.getBBox();return ({ox:g}-b.x)+"px "+({oy:g}-b.y)+"px";}}'
+            self.st.js.append(f"tl.{kind}({json.dumps(full)}, {{{body}{', ' if body else ''}\"transformOrigin\": {fn}}}, {max(0.0, t):.3f});")
+            return
+        self.st.tw(full, props, max(0.0, t), kind)
 
     def part(self, part, view=None):
         return f".vw-{view or self.view} .p-{part}"
