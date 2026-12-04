@@ -575,9 +575,10 @@ def rainbow_land(k):
     if k.arr == 0:      # big rainbow over the whole valley, smiley clouds at its feet, lollipop trees
         k.add("far", rainbow_arc(k, 960, 820, 820, 36))
         k.far_hills(720, hills)
-        k.add("far", smiley_cloud(k, X(250), 690, 1.4, "#ffffff", "#ffe0f4") + smiley_cloud(k, X(1680), 700, 1.3, "#fff8ff", "#e8e0ff"))
+        c1, c2 = (("#ffffff", "#ffe0f4"), ("#fff8ff", "#e8e0ff")) if not snow else (("#ffd8ee", "#f4b8dc"), ("#dcd4ff", "#c4b8f4"))   # tinted so they show on snow
+        k.add("far", smiley_cloud(k, X(250), 690, 1.4, *c1) + smiley_cloud(k, X(1680), 700, 1.3, *c2))
         k.ground(840, ("#a8f0c8", "#6ad8a0"))
-        k.add("props", cotton_tree(k, X(1840), 860, 0.8, ("#c8b0ff", "#b49aff", "#e0d4ff")))
+        k.add("props", cotton_tree(k, X(1770), 860, 0.8, ("#c8b0ff", "#b49aff", "#e0d4ff")))
         k.add("props", lollipop(k, X(140), 880, 1.0, "#ff7ac6", 300))
         k.add("props", lollipop(k, X(400), 850, 0.7, "#8ad0ff", 280))
         k.add("props", lollipop(k, X(1560), 870, 0.95, "#ffd27a", 290))
@@ -959,8 +960,8 @@ def dinosaur_valley(k):
         k.far_hills(720, ["#a8dc7a", "#8ccc62"] if not snow else ["#e8f0fa", "#dce6f2"])
         k.far_trees(790, ("#8ed46a", "#7cc65a") if not snow else ("#dfe9f4", "#d2dfee"))
         k.ground(840, ("#9adc64", "#5fb63e"), flowers=False)
-        k.add("props", k.tree(X(1880), 870, 0.9, "palm"))
-        longneck(k, X(1700), 885, 0.95, flip=not fl)
+        k.add("props", k.tree(X(1805), 870, 0.9, "palm"))
+        longneck(k, X(1600), 885, 0.95, flip=not fl)      # whole body in frame
         triceratops(k, X(260), 970, 0.95, flip=fl)
         k.add("props", fern(k, X(470), 930, 0.7) + fern(k, X(1430), 950, 0.8))
         k.add("front", fern(k, X(60), 1100, 1.4))
@@ -1128,11 +1129,12 @@ def fairy_garden(k):
         k.add("props", giant_flower(k, X(140), 900, 1.15, "daisy", "#ffd0e8", "#ffd23a", 500, lean=30, face=True))
         k.add("props", giant_flower(k, X(360), 880, 0.9, "tulip", "#ffb03a", h=380, lean=-20))
         k.add("props", giant_flower(k, X(40), 860, 0.8, "bell", "#7ac8ff", h=380, flip=not fl))
-        mushroom_house(k, X(1820), 880, 0.8, "#ff8ac0", flip=not fl, chimney=False)
+        mushroom_house(k, X(1765), 880, 0.8, "#ff8ac0", flip=not fl, chimney=False)
         mushroom_house(k, X(1580), 910, 1.05, "#7a8aff", flip=not fl)
         pid = k.id("pn")
         ice = snow
-        k.add("ground", f'<ellipse cx="{X(330)}" cy="1000" rx="240" ry="50" fill="#6ab84a"/><ellipse cx="{X(330)}" cy="998" rx="222" ry="40" fill="{"#d8ecff" if ice else "#7ad0f0"}"/>'
+        k.add("ground", f'<ellipse cx="{X(330)}" cy="1000" rx="240" ry="50" fill="{"#c8d8e8" if ice else "#6ab84a"}"/><ellipse cx="{X(330)}" cy="998" rx="222" ry="40" fill="{"#a8d4f0" if ice else "#7ad0f0"}"/>'
+                        + (f'<ellipse cx="{X(290)}" cy="990" rx="90" ry="9" fill="#ffffff" opacity="0.7"/>' if ice else "")
                         + ("" if ice else f'<g id="{pid}"><ellipse cx="{X(260)}" cy="992" rx="40" ry="12" fill="#4aae4a"/><ellipse cx="{X(400)}" cy="1006" rx="34" ry="10" fill="#5abf5a"/>'
                                           f'<circle cx="{X(400)}" cy="998" r="10" fill="#ff8ac0"/></g>'))
         if not ice:
@@ -1414,10 +1416,11 @@ def ring_stacker(k, x, y, s=1.0, flip=False):
 
 def bouncy_ball(k, x, y, s=1.0, h=220):
     bid, sid = k.id("bb"), k.id("bs")
+    W = "#ffffff" if k.weather != "snow" else "#ffe6f2"       # white panels would vanish on snow
     segs = "".join(f'<path d="M0 0 L{70 * math.cos(math.radians(a)):.1f} {70 * math.sin(math.radians(a)):.1f} A70 70 0 0 1 {70 * math.cos(math.radians(a + 60)):.1f} {70 * math.sin(math.radians(a + 60)):.1f}z" fill="{c}"/>'
-                   for a, c in zip(range(0, 360, 60), ("#ff5a6a", "#ffffff", "#4ab0ff", "#ffffff", "#ffd23a", "#ffffff")))
+                   for a, c in zip(range(0, 360, 60), ("#ff5a6a", W, "#4ab0ff", W, "#ffd23a", W)))
     inner = (f'<ellipse id="{sid}" cx="0" cy="2" rx="60" ry="12" fill="#000" opacity="0.18"/>'
-             f'<g id="{bid}"><g transform="translate(0 -70)"><g id="{bid}r">{segs}<circle r="16" fill="#fff"/></g>'
+             f'<g id="{bid}"><g transform="translate(0 -70)"><g id="{bid}r">{segs}<circle r="16" fill="#fff"/><circle r="70" fill="none" stroke="#8a6a9a" stroke-width="4" opacity="0.6"/></g>'
              f'<ellipse cx="-24" cy="-30" rx="18" ry="10" fill="#fff" opacity="0.6"/></g></g>')
     k.add("props", G(x, y, s, inner))
     d = 0.55
@@ -1479,7 +1482,7 @@ def toy_land(k):
             k.add("far", block(cx + dx, dy, sz, mix(TOYC[c], "#ffffff", 0.4), "", snow))
         k.add("far", f'<path d="M{cx - 160} 560 L{cx - 120} 480 L{cx - 80} 560z M{cx + 80} 560 L{cx + 120} 480 L{cx + 160} 560z" fill="{mix("#ff5a6a", "#ffffff", 0.4)}"/>')
         k.ground(844, ("#b8ecc0", "#7ed09a"), flowers=False)
-        k.add("props", pinwheel(k, X(470), 900, 0.8) + pinwheel(k, X(1880), 900, 0.8))
+        k.add("props", pinwheel(k, X(470), 900, 0.8) + pinwheel(k, X(1810), 900, 0.8))
         jack_in_box(k, X(250), 960, 1.0)
         ring_stacker(k, X(1660), 940, 1.0, fl)
         bouncy_ball(k, X(1490), 1010, 0.85, 200)
@@ -1694,7 +1697,8 @@ def sheep_jump(k, fx, gy, s=1.0, dist=420, n=3, period=4.2, flip=False):
              f'<rect x="-70" y="-96" width="140" height="16" rx="7" fill="#e0b480"/><rect x="-70" y="-50" width="140" height="16" rx="7" fill="#e0b480"/>'
              f'<ellipse cx="0" cy="4" rx="90" ry="10" fill="#000" opacity="0.15"/>')
     ids = [k.id("sh") for _ in range(n)]
-    sheep = "".join(f'<g id="{sid}" opacity="0" transform="translate({-dist / 2:.0f} 0)">{sheep_svg()}</g>' for sid in ids)
+    body = "#f4e2c8" if k.weather == "snow" else "#fffaf2"      # creamy wool shows up on the snow
+    sheep = "".join(f'<g id="{sid}" opacity="0" transform="translate({-dist / 2:.0f} 0)">{sheep_svg(body)}</g>' for sid in ids)
     k.add("props", G(fx, gy, s, sheep + fence, flip))
     gap = period / n
 
@@ -1797,7 +1801,7 @@ def dream_night(k):
         far_village(k, X(1500), 720, 0.6)
         k.ground(848, gcols, tufts=False, flowers=False)
         sheep_jump(k, X(270), 945, 1.0, 440, flip=fl)
-        k.add("props", k.tree(X(1820), 900, 0.85, "round", cols=("#2e5a8a", "#284f7c", "#3a6a9a") if not snow else None))
+        k.add("props", k.tree(X(1760), 900, 0.85, "round", cols=("#2e5a8a", "#284f7c", "#3a6a9a") if not snow else None))
     elif k.arr == 1:    # crescent moon left, cottage with lullaby notes left, sheep over the fence on the right
         k.add("sky", sleepy_moon(k, X(330), 200, 110, True, not fl))
         k.add("sky", hanging_star(k, X(1300), 60, 26, "#ffe88a") + hanging_star(k, X(1520), 140) + hanging_star(k, X(1740), 90, 28, "#c8e8ff"))
