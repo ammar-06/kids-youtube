@@ -74,7 +74,8 @@ def wrap_upper(svg):
                 if run:
                     new.append('<g class="p-up">' + body[run[0]:run[1]] + '</g>')
                     run = []
-                new.append(body[a_:b_])
+                # each leg in its own wrapper: the crouch scales the wrapper, so it never fights the leg's own rotation pivot
+                new.append('<g class="p-lw">' + body[a_:b_] + '</g>' if c.startswith("p-leg") else body[a_:b_])
             else:
                 run = [run[0] if run else a_, b_]
         if run:
@@ -168,9 +169,9 @@ class Actor:
         extra = {} if dur is None else {"duration": dur, "ease": ease}
         for sel in (f".vw-{v} .p-up", ".rb"):          # body / arms / head of this view, and the stretchy arms
             self.st.tw(f"{self.sel} {sel}", dict({"y": round(d, 1)}, **extra), max(0.0, t), kind)
-        for side in "rl":
-            self.st.tw(f"{self.sel} .vw-{v} .p-leg-{side}", dict({"scaleY": round(1 - d / L, 3), "svgOrigin": f"200 {self.sole}", "smoothOrigin": False}, **extra),
-                       max(0.0, t), kind)
+        dx = getattr(self.mod, "DX", 0)          # the wrapper sits inside Grandpa's translate, so its origin is local
+        self.st.tw(f"{self.sel} .vw-{v} .p-lw", dict({"scaleY": round(1 - d / L, 3), "svgOrigin": f"{200 - dx:g} {self.sole}", "smoothOrigin": False}, **extra),
+                   max(0.0, t), kind)
 
     # ------------------------------------------------------------------ views
     def show(self, view, t, squash=True):
