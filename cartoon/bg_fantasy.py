@@ -795,11 +795,15 @@ def volcano(k, x, y, s=1.0, flip=False):
     inner = (f'<path d="M-420 0 Q-260 -120 -110 -330 Q-60 -380 0 -372 Q60 -380 110 -330 Q260 -120 420 0z" fill="{side}"/>'
              f'<path d="M30 -376 Q60 -380 110 -330 Q260 -120 420 0 L160 0 Q120 -200 30 -376z" fill="#000" opacity="0.1"/>'
              f'<path d="M-110 -330 Q-60 -380 0 -372 Q60 -380 110 -330 Q60 -340 0 -336 Q-60 -340 -110 -330z" fill="#5a3a5a"/>'
-             f'<path d="M-96 -334 Q-80 -290 -70 -250 Q-58 -230 -48 -262 Q-40 -300 -20 -336 Q-10 -280 4 -230 Q16 -210 24 -240 Q30 -300 60 -336 Q80 -300 86 -270 Q94 -250 100 -296 L104 -330z" fill="#ff8a3a"/>'
-             f'<path d="M-60 -338 Q0 -350 60 -338 Q0 -330 -60 -338z" fill="#ffd23a"/>'
-             f'<g id="{gl}"><ellipse cx="0" cy="-350" rx="120" ry="44" fill="#ffb03a" opacity="0.35"/></g>'
              + ('<path d="M-230 -180 Q-160 -250 -110 -330 Q-60 -350 -20 -340 L-50 -300 Q-120 -260 -170 -190z" fill="#fff" opacity="0.7"/>' if snow else
                 '<path d="M-300 -60 Q-200 -120 -120 -240" stroke="#9a7aaa" stroke-width="18" fill="none" stroke-linecap="round" opacity="0.6"/>')
+             + "".join(f'<path d="{d}" fill="#ff8a3a" stroke="#e8542a" stroke-width="4" stroke-linejoin="round"/>'
+                       f'<path d="{c}" fill="none" stroke="#ffd23a" stroke-width="5" stroke-linecap="round" opacity="0.85"/>'
+                       for d, c in (("M-92 -336 Q-104 -304 -124 -276 Q-138 -254 -130 -246 Q-118 -242 -108 -260 Q-90 -292 -64 -336z", "M-84 -330 Q-96 -300 -112 -276"),
+                                    ("M-10 -338 Q-14 -314 -8 -300 Q0 -290 8 -300 Q14 -314 12 -338z", "M0 -334 Q-2 -316 0 -306"),
+                                    ("M48 -338 Q70 -310 92 -288 Q104 -274 114 -282 Q120 -294 104 -310 Q88 -326 78 -340z", "M60 -334 Q78 -312 98 -294")))
+             + f'<path d="M-60 -338 Q0 -350 60 -338 Q0 -330 -60 -338z" fill="#ffd23a"/>'
+             f'<g id="{gl}"><ellipse cx="0" cy="-350" rx="120" ry="44" fill="#ffb03a" opacity="0.35"/></g>'
              + "".join(f'<g id="{c}" opacity="0.75"><circle cx="-14" cy="-386" r="{18 + j * 3}" fill="#f4eef8"/><circle cx="12" cy="-392" r="{22 + j * 3}" fill="#f4eef8"/>'
                        f'<circle cx="0" cy="-404" r="{16 + j * 3}" fill="#ffffff"/></g>' for j, c in enumerate(sm)))
     k.add("far", G(x, y, s, inner, flip))
@@ -826,6 +830,12 @@ def fern(k, x, y, s=1.0, col=("#3fa04a", "#5abf5a"), flip=False):
         leaf = "".join(f'<ellipse cx="{ex * t + mx * 0:.0f}" cy="{ey * t:.0f}" rx="{(1 - t) * 26 + 8:.0f}" ry="9" fill="{c}" transform="rotate({a - 90 + (55 if j % 2 else -55):.0f} {ex * t:.0f} {ey * t:.0f})"/>'
                        for j, t in enumerate([q / 10 for q in range(2, 10)]))
         fronds += f'<path d="M0 0 Q{mx:.0f} {my:.0f} {ex:.0f} {ey:.0f}" stroke="{mix(c, "#000000", 0.2)}" stroke-width="6" fill="none"/>{leaf}'
+    if k.weather == "snow":
+        for a in (-70, -40, -12, 14, 42, 72):
+            L = 220 - abs(a) * 0.9
+            rad = math.radians(a - 90)
+            fronds += (f'<ellipse cx="{L * 0.82 * math.cos(rad):.0f}" cy="{L * 0.82 * math.sin(rad) - 6:.0f}" rx="22" ry="11" fill="#ffffff" '
+                       f'transform="rotate({a:.0f} {L * 0.82 * math.cos(rad):.0f} {L * 0.82 * math.sin(rad) - 6:.0f})"/>')
     inner = f'<g id="{fid}">{fronds}</g>'
     k.sway(fid, 3.0, "0 0", 2.2)
     return G(x, y, s, inner, flip)
@@ -956,7 +966,7 @@ def dinosaur_valley(k):
         k.add("front", fern(k, X(60), 1100, 1.4))
         pterodactyl(k, 250, 1.0, off=2.0)
     else:               # volcano far right, lake, stegosaurus left, egg nest right, palms
-        k.far_mountains(700, ("#9fc0a8", "#86ac92"), snowcap=snow)
+        k.far_mountains(700, ("#9fc0a8", "#86ac92") if not snow else ("#c4d2e6", "#aebfda"), snowcap=snow)
         volcano(k, X(1450), 730, 1.15, fl)
         k.far_hills(740, ["#a8dc7a", "#8ccc62"] if not snow else ["#e8f0fa", "#dce6f2"])
         k.ground(846, ("#a6e070", "#6cbe44"), flowers=False)

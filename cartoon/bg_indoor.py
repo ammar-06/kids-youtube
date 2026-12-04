@@ -563,7 +563,7 @@ def window(k, cx, top, w, h, shape="rect", frame="#ffffff", curtain=None, view="
                 + f'<rect x="{x0 - 40:.0f}" y="{vy + 2}" width="{w + 80}" height="10" fill="#ffffff" opacity="0.3"/>')
     k.add(layer, out)
     if beam:
-        sunbeam(k, x0, top, w, h)
+        sunbeam(k, x0, top, w, h, shape)
 
 
 def _curtains(k, X, ry, w, cw, L, col, tie=True):
@@ -592,7 +592,7 @@ def _curtains(k, X, ry, w, cw, L, col, tie=True):
     return out
 
 
-def sunbeam(k, x0, top, w, h):
+def sunbeam(k, x0, top, w, h, shape="rect"):
     """light through the window: a soft shaft and a bright patch on the floor (by day), dust in the air"""
     if k.night:
         return
@@ -606,7 +606,8 @@ def sunbeam(k, x0, top, w, h):
     q = [(x0 + sh * 0.5 + w * 0.08, pt), (x0 + w + sh * 0.5 - w * 0.08, pt), (x0 + w + sh + w * 0.12, pb), (x0 + sh - w * 0.12, pb)]
     bid = k.id("bm")
     k.defs_add(lgo(bid, [(0, col, a * 0.9), (1, col, a * 0.15)]))
-    d = f"M{x0 + 10:.0f} {top + 10:.0f} L{x0 + w - 10:.0f} {top + 10:.0f} L{q[2][0]:.0f} {q[2][1]:.0f} L{q[3][0]:.0f} {q[3][1]:.0f}z"
+    st = top + (min(w / 2, h * 0.8) if shape == "arch" else h * 0.45 if shape == "round" else 10)   # shaft starts where the glass is full width
+    d = f"M{x0 + 10:.0f} {st:.0f} L{x0 + w - 10:.0f} {st:.0f} L{q[2][0]:.0f} {q[2][1]:.0f} L{q[3][0]:.0f} {q[3][1]:.0f}z"
     out = f'<path d="{d}" fill="url(#{bid})" opacity="0.55"/>'
     # the patch, split into four panes
     def lerp(p1, p2, f):

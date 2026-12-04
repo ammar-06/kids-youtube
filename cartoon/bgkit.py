@@ -322,7 +322,10 @@ class Ctx:
                 st.tw(f"#{sid}", {"y": 1180, "x": 80 if i % 2 else -80, "duration": d, "repeat": int((t1 - t0) / d) + 1, "ease": "none"}, t0 - (i % 11) * 0.6)
         self.anim(fall)
 
-    def wind_leaves(self, n=18, cols=("#7ac943", "#ffb43a", "#ff7a3a")):
+    def wind_leaves(self, n=18, cols=None):
+        if cols is None:
+            cols = self.rnd.choice([("#7ac943", "#9ad85a", "#5fb63e"), ("#ffb43a", "#ff7a3a", "#e8542a", "#ffd23a"),
+                                    ("#ffc8e0", "#ffa8cc", "#fff0f6"), ("#7ac943", "#ffb43a", "#ff7a3a"), ("#b8e07a", "#ffd23a", "#ffffff")])
         ids = []
         for i in range(n):
             lid = self.id("wl")
@@ -470,6 +473,9 @@ class Ctx:
             c = cols or ("#3fae4a", "#2f9a3c")
             leaves = "".join(f'<path d="M0 0 Q{70 * math.cos(math.radians(a)):.0f} {70 * math.sin(math.radians(a)) - 40:.0f} {150 * math.cos(math.radians(a)):.0f} {150 * math.sin(math.radians(a)) + 10:.0f} '
                              f'Q{80 * math.cos(math.radians(a)):.0f} {80 * math.sin(math.radians(a)) - 10:.0f} 0 0z" fill="{c[i % 2]}"/>' for i, a in enumerate(range(-170, 10, 30)))
+            if snow:     # a white blanket along the top of each frond, green showing underneath and at the tips
+                leaves += "".join(f'<path d="M0 -4 Q{66 * math.cos(math.radians(a)):.0f} {66 * math.sin(math.radians(a)) - 46:.0f} {126 * math.cos(math.radians(a)):.0f} {126 * math.sin(math.radians(a)) - 6:.0f} '
+                                  f'Q{74 * math.cos(math.radians(a)):.0f} {74 * math.sin(math.radians(a)) - 26:.0f} 0 -4z" fill="#ffffff" opacity="0.92"/>' for a in range(-170, 10, 30))
             body = (f'<path d="M-16 0 Q-30 -200 10 -420 L34 -416 Q0 -200 16 0z" fill="#b07a44"/>'
                     f'<g id="{gid}" transform="translate(22 -420)">{leaves}<circle cx="-10" cy="16" r="16" fill="#7a4a2a"/><circle cx="12" cy="20" r="15" fill="#6a3a1a"/></g>')
             origin = "22 -420"

@@ -1139,15 +1139,18 @@ def dock(k, near=(1600, 930, 300), far=(1500, 765, 140)):
     for px in (mx - mw / 2 + 10, mx + mw / 2 - 10):
         out += f'<rect x="{px - 9:.0f}" y="{my - 4:.0f}" width="18" height="56" fill="{post}"/>'
     out += (f'<path d="M{fx - fw / 2:.0f} {fy} L{nx - nw / 2:.0f} {ny} L{nx - nw / 2:.0f} {ny + 22} L{fx - fw / 2:.0f} {fy + 12}z" fill="{side}"/>'
-            f'<path d="M{fx - fw / 2:.0f} {fy} L{fx + fw / 2:.0f} {fy} L{nx + nw / 2:.0f} {ny} L{nx - nw / 2:.0f} {ny}z" fill="{deck if not snow else "#f4f8ff"}"/>'
+            f'<path d="M{fx - fw / 2:.0f} {fy} L{fx + fw / 2:.0f} {fy} L{nx + nw / 2:.0f} {ny} L{nx - nw / 2:.0f} {ny}z" fill="{deck}"/>'
             f'<path d="M{fx - fw / 2:.0f} {fy} L{fx + fw / 2:.0f} {fy} L{fx + fw / 2:.0f} {fy + 12} L{fx - fw / 2:.0f} {fy + 12}z" fill="{side}"/>')
-    if not snow:
-        for i in range(1, 9):
-            f = (i / 9) ** 1.4
-            yy = fy + (ny - fy) * f
-            hw = (fw + (nw - fw) * f) / 2
-            cx = fx + (nx - fx) * f
-            out += f'<path d="M{cx - hw:.0f} {yy:.0f} L{cx + hw:.0f} {yy:.0f}" stroke="#a87444" stroke-width="{2 + 3 * f:.1f}"/>'
+    for i in range(1, 9):
+        f = (i / 9) ** 1.4
+        yy = fy + (ny - fy) * f
+        hw = (fw + (nw - fw) * f) / 2
+        cx = fx + (nx - fx) * f
+        out += f'<path d="M{cx - hw:.0f} {yy:.0f} L{cx + hw:.0f} {yy:.0f}" stroke="#a87444" stroke-width="{2 + 3 * f:.1f}"/>'
+    if snow:     # snow down the middle of the deck, wood edges still showing
+        out += (f'<path d="M{fx - fw * 0.32:.0f} {fy + 2} Q{fx:.0f} {fy - 4} {fx + fw * 0.32:.0f} {fy + 2} L{nx + nw * 0.34:.0f} {ny - 2} '
+                f'Q{nx:.0f} {ny - 14} {nx - nw * 0.34:.0f} {ny - 2}z" fill="#f6faff"/>'
+                f'<path d="M{nx - nw * 0.34:.0f} {ny - 2} Q{nx:.0f} {ny - 14} {nx + nw * 0.34:.0f} {ny - 2} Q{nx:.0f} {ny + 8} {nx - nw * 0.34:.0f} {ny - 2}z" fill="#dfe9f6"/>')
     out += f'<rect x="{fx - fw / 2 - 2:.0f}" y="{fy - 70}" width="12" height="74" fill="{post}"/><rect x="{nx - nw / 2 - 4:.0f}" y="{ny - 90}" width="18" height="100" fill="{post}"/>'
     return out
 
