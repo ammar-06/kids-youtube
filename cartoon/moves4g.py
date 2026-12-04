@@ -6,7 +6,7 @@ import rig4
 import moves4 as M
 from moves4 import move, arms, rest_arms, body, front, geo, cx, screen, hr, hands_to, hop, slide, eyes_closed, brows, pupils, legs_front, spin_views, _touch_target
 from moves4b import reach, land, wiggle_keys, shake, chest
-from moves4c import S, R, out_pt, mid_pt, both
+from moves4c import S, R, out_pt, mid_pt, both, overhead
 from moves4d import ends
 
 ALL = ("front", "3q", "side", "back")
@@ -28,9 +28,7 @@ def yoga_tree(a, t, dur=1.6):
     t = front(a, t)
     legs_front(a, t, "l", 70, 0.4)
     a.tw(f".vw-{a.view} .p-leg-l", {"x": 20 * (1 if screen(a, "l") < 0 else -1), "duration": 0.4}, t)
-    hx, hy, hrx, hry = land(a)["head"]
-    for s in "rl":
-        reach(a, s, t, [(0, (cx(a) + screen(a, s) * hr(a) * 0.4, hy - hry - hr(a) * 1.0), 0.4, "power2.out")], hold=dur, face=True)
+    overhead(a, t, 0.4, dur, 0.4, 1.0)
     for i in range(int(dur / 0.8)):
         body(a, t + 0.4 + i * 0.8, 0.8, rotation=2 if i % 2 == 0 else -2)
     eyes_closed(a, t + 0.5)
@@ -45,7 +43,7 @@ def yoga_star(a, t, dur=1.4):
     t = front(a, t)
     for s in "rl":
         piv = a.mod.PIV[a.view][f"leg-{s}"]
-        sg = -1 if piv[0] < 200 else 1
+        sg = 1 if piv[0] < 200 else -1          # screen-left leg turns clockwise to step outward
         a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": sg * 12, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": 0.4}, t)
         a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": 0, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": 0.35}, t + 0.4 + dur)
     return hold_pose(a, t, dur, r=110, l=-110, fr=0, fl=0, scaleY=0.97)
@@ -54,9 +52,7 @@ def yoga_star(a, t, dur=1.4):
 @move("yoga_mountain")
 def yoga_mountain(a, t, dur=1.4):
     t = front(a, t)
-    hx, hy, hrx, hry = land(a)["head"]
-    for s in "rl":
-        reach(a, s, t, [(0, (cx(a) + screen(a, s) * hr(a) * 0.4, hy - hry - hr(a) * 1.0), 0.4, "power2.out")], hold=dur, face=True)
+    overhead(a, t, 0.4, dur, 0.4, 1.0)
     body(a, t, 0.4, scaleY=1.05)
     eyes_closed(a, t + 0.4)
     eyes_closed(a, t + 0.4 + dur, False)
@@ -73,8 +69,18 @@ def yoga_airplane(a, t, dur=1.4):
 @move("yoga_frog")
 def yoga_frog(a, t, dur=1.4):
     t = front(a, t)
-    both(a, t, 0.4, lambda s: out_pt(a, s, 0.25, 0.95))
-    return hold_pose(a, t, dur, scaleY=0.7, scaleX=1.12)
+    dep = a.fold_limit()
+    a.fold(dep, t, 0.4, "power2.out")
+    for s in "rl":       # knees out
+        piv = a.mod.PIV[a.view][f"leg-{s}"]
+        sg = 1 if piv[0] < 200 else -1
+        a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": sg * 10, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": 0.4}, t)
+        a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": 0, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": 0.35}, t + 0.4 + dur)
+        reach(a, s, t, [(0, (cx(a) + screen(a, s) * hr(a) * 0.35, land(a)["toe"] - 16 - dep), 0.4, "power2.out")], hold=dur)
+    eyes_closed(a, t + 0.5)
+    eyes_closed(a, t + 0.4 + dur, False)
+    body(a, t + 0.4 + dur, 0.35, scaleY=1)
+    return ends(a, t + 0.4 + dur, 0.35)
 
 
 @move("yoga_butterfly")
@@ -96,11 +102,17 @@ def yoga_butterfly(a, t, n=6):
 @move("yoga_cat_cow")
 def yoga_cat_cow(a, t, n=2):
     t = front(a, t)
-    body(a, t, 0.4, scaleY=0.7, scaleX=1.1)
-    both(a, t, 0.4, lambda s: out_pt(a, s, 0.25, 0.95))
+    dep = a.fold_limit()
+    a.fold(dep, t, 0.4, "power2.out")
+    for s in "rl":
+        reach(a, s, t, [(0, (cx(a) + screen(a, s) * hr(a) * 1.2, land(a)["toe"] - 14 - dep), 0.4, "power2.out")], hold=n * 1.2)
     for i in range(n * 2):
-        a.rot("head", -14 if i % 2 == 0 else 14, t + 0.4 + i * 0.6, 0.6)
-        body(a, t + 0.4 + i * 0.6, 0.6, scaleY=0.66 if i % 2 == 0 else 0.74)
+        up = i % 2 == 0          # cow: head up, eyes up / cat: chin tucked, eyes down
+        a.tw(M.part_sel(a, "head"), {"y": -4 if up else 10, "duration": 0.6, "ease": "sine.inOut"}, t + 0.4 + i * 0.6)
+        pupils(a, t + 0.4 + i * 0.6, 0, -8 if up else 8, 0.4)
+        a.fold(dep * (0.9 if up else 1.0), t + 0.4 + i * 0.6, 0.6)
+    a.tw(M.part_sel(a, "head"), {"y": 0, "duration": 0.4}, t + 0.4 + n * 1.2)
+    body(a, t + 0.4 + n * 1.2, 0.4, scaleY=1)
     return ends(a, t + 0.4 + n * 1.2, 0.4)
 
 
@@ -163,7 +175,7 @@ def shape_letter_x(a, t):
     t = front(a, t)
     for s in "rl":
         piv = a.mod.PIV[a.view][f"leg-{s}"]
-        sg = -1 if piv[0] < 200 else 1
+        sg = 1 if piv[0] < 200 else -1          # screen-left leg turns clockwise to step outward
         a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": sg * 14, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": 0.35}, t)
         a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": 0, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": 0.35}, t + 1.35)
     return hold_pose(a, t, 1.0, r=140, l=-140, fr=0, fl=0)
@@ -179,9 +191,8 @@ def shape_letter_l(a, t):
 @move("shape_circle_big")
 def shape_circle_big(a, t):
     t = front(a, t)
-    hx, hy, hrx, hry = land(a)["head"]
-    for s in "rl":
-        reach(a, s, t, [(0, out_pt(a, s, 0.9, -0.1), 0.3, "power2.out"), (0.4, (cx(a) + screen(a, s) * hr(a) * 0.6, hy - hry - hr(a) * 0.6), 0.5, "sine.inOut")], hold=0.6, face=True)
+    both(a, t, 0.3, lambda s: out_pt(a, s, 0.9, -0.1), "power2.out")
+    overhead(a, t + 0.4, 0.5, 0.6, 0.6, 0.6, "sine.inOut")
     a.mouth("o", t + 0.6)
     return ends(a, t + 1.8)
 
@@ -256,7 +267,8 @@ def snowball_throw(a, t):
     both(a, t, 0.3, lambda s: out_pt(a, s, 0.2, 0.9))
     both(a, t + 0.45, 0.25, lambda s: mid_pt(a, s, 0.8, 0.3))
     body(a, t + 0.45, 0.25, scaleY=1)
-    return M.MOVES["throw_ball"](a, t + 0.8)
+    rest_arms(a, t + 0.8, 0.2)
+    return ends(a, M.MOVES["throw_ball"](a, t + 0.8))
 
 
 @move("snow_angel")
@@ -267,7 +279,7 @@ def snow_angel(a, t, n=3):
         arms(a, t + i * 0.6 + 0.3, 0.3, r=30, l=-30, fr=0, fl=0)
         for s in "rl":
             piv = a.mod.PIV[a.view][f"leg-{s}"]
-            sg = -1 if piv[0] < 200 else 1
+            sg = 1 if piv[0] < 200 else -1          # screen-left leg turns clockwise to step outward
             a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": sg * 12, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": 0.3}, t + i * 0.6)
             a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": 0, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": 0.3}, t + i * 0.6 + 0.3)
     a.mouth("wide", t)
@@ -430,11 +442,11 @@ def wind_hold_hat(a, t, dur=1.4):
 @move("rainbow_point")
 def rainbow_point(a, t):
     t = front(a, t)
-    p0, p1 = out_pt(a, "r", 0.8, -0.2), out_pt(a, "l", 0.8, -0.2)
-    top = (cx(a), S(a, "l")[1] - R(a, "l") * 0.9)
-    reach(a, "l", t, [(0, p0, 0.3, "power2.out"), (0.35, top, 0.5, "sine.inOut"), (0.85, p1, 0.5, "sine.inOut")], hold=0.3)
-    pupils(a, t, -6 * screen(a, "l"), -7)
-    pupils(a, t + 0.85, 6 * screen(a, "l"), -7, 0.5)
+    both(a, t, 0.3, lambda s: out_pt(a, s, 0.85, 0.35), "power2.out")       # hands low and wide: the ends of the rainbow
+    both(a, t + 0.35, 0.35, lambda s: out_pt(a, s, 0.95, -0.15))
+    overhead(a, t + 0.75, 0.4, 0.45, 0.55, 0.7, "sine.inOut")              # and up over the top
+    pupils(a, t, 0, -4)
+    pupils(a, t + 0.75, 0, -8, 0.4)
     a.mouth("wide", t + 0.35)
     return ends(a, t + 1.9)
 
@@ -470,8 +482,8 @@ def golf_swing(a, t):
     t = front(a, t)
     sg = screen(a, "r")
     low = lambda s: (cx(a) + (0 if s == "r" else sg * hr(a) * 0.6), S(a, s)[1] + R(a, s) * 0.8)
-    back = lambda s: (S(a, "r")[0] + sg * R(a, "r") * 0.5 + (0 if s == "r" else -sg * hr(a) * 0.6), S(a, "r")[1] - R(a, "r") * 0.3)
-    thr = lambda s: (S(a, "l")[0] - sg * R(a, "l") * 0.5 + (0 if s == "r" else -sg * hr(a) * 0.6), S(a, "l")[1] - R(a, "l") * 0.3)
+    back = lambda s: (S(a, "r")[0] + sg * R(a, "r") * 0.35 + (0 if s == "r" else -sg * hr(a) * 0.35), S(a, "r")[1] + R(a, "r") * 0.25)
+    thr = lambda s: (S(a, "l")[0] - sg * R(a, "l") * 0.35 + (0 if s == "r" else -sg * hr(a) * 0.35), S(a, "l")[1] + R(a, "l") * 0.2)
     both(a, t, 0.3, low)
     pupils(a, t, 0, 8)
     both(a, t + 0.4, 0.4, back)
@@ -576,7 +588,7 @@ def gymnast_split_jump(a, t):
     body(a, t + 0.2, 0.3, "power2.out", y=-160, scaleY=1.05)
     for s in "rl":
         piv = a.mod.PIV[a.view][f"leg-{s}"]
-        sg = -1 if piv[0] < 200 else 1
+        sg = 1 if piv[0] < 200 else -1          # screen-left leg turns clockwise to step outward
         a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": sg * 30, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": 0.2}, t + 0.25)
         a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": 0, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": 0.2}, t + 0.5)
     arms(a, t + 0.2, 0.2, r=120, l=-120, fr=0, fl=0)

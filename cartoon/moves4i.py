@@ -36,7 +36,7 @@ def bubble_pop(a, t, n=4):
 def heart_hands(a, t, hold=1.4):
     """both hands meet above the head in a big heart, sway side to side"""
     t = front(a, t)
-    arms(a, t, 0.35, r=150, l=-150, fr=62, fl=-62, ease="back.out(1.6)")
+    both(a, t, 0.35, lambda s: mid_pt(a, s, 0.3, 0.22), "back.out(1.6)")     # a heart made with both hands in front of the chest
     a.mouth("wide", t + 0.2)
     n = int(hold / 0.5)
     for i in range(n):
@@ -385,9 +385,9 @@ def giraffe_neck(a, t, hold=1.0):
     """stretch up tall on tiptoes, one hand high like a giraffe head nodding"""
     t = front(a, t)
     body(a, t, 0.4, "power2.out", scaleY=1.08, y=-14)
-    arms(a, t, 0.4, r=135, fr=30)
+    arms(a, t, 0.4, r=138, fr=14)
     for i in range(int(hold / 0.4)):
-        arms(a, t + 0.4 + i * 0.4, 0.4, fr=30 + (28 if i % 2 == 0 else 0))
+        arms(a, t + 0.4 + i * 0.4, 0.4, fr=14 + (26 if i % 2 == 0 else 0))
     pupils(a, t, 0, -8)
     a.mouth("smile", t)
     return ends(a, t + 0.4 + hold, 0.4)
@@ -410,7 +410,7 @@ def ocean_waves(a, t, n=4):
 def balloon_float(a, t, dur=1.8):
     """hold a balloon string up high, rise on tiptoes and drift side to side"""
     t = front(a, t)
-    arms(a, t, 0.35, r=155, fr=-8)
+    arms(a, t, 0.35, r=138, fr=10)
     body(a, t + 0.2, 0.5, "sine.out", y=-26, scaleY=1.04)
     n = int(dur / 0.6)
     for i in range(n):
@@ -499,10 +499,10 @@ def tightrope_walk(a, t, dx=320, dur=2.4):
 def bunny_ears_hop(a, t, n=3):
     """hands on top of the head as floppy bunny ears, three little hops"""
     t = front(a, t)
-    arms(a, t, 0.3, r=155, l=-155, fr=30, fl=-30)
+    arms(a, t, 0.3, r=140, l=-140, fr=14, fl=-14)          # tall ears beside the head
     for i in range(n):
-        hop(a, t + 0.3 + i * 0.48, 50, 0.48)
-        arms(a, t + 0.3 + i * 0.48, 0.24, fr=50, fl=-50)
-        arms(a, t + 0.54 + i * 0.48, 0.24, fr=30, fl=-30)
+        hop(a, t + 0.3 + i * 0.48, 40, 0.48)
+        arms(a, t + 0.3 + i * 0.48, 0.24, fr=34, fl=-34)       # floppy
+        arms(a, t + 0.54 + i * 0.48, 0.24, fr=14, fl=-14)
     a.mouth("wide", t + 0.3)
     return ends(a, t + 0.3 + n * 0.48, 0.35)

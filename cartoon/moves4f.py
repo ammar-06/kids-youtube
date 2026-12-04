@@ -156,7 +156,7 @@ def humpty_fall(a, t):
     body(a, t, 0.3, scaleY=0.86)
     for i in range(3):
         body(a, t + 0.3 + i * 0.3, 0.3, rotation=5 if i % 2 == 0 else -5)
-    body(a, t + 1.2, 0.45, "power2.in", rotation=80, y=40, scaleY=0.86)
+    body(a, t + 1.2, 0.45, "power2.in", rotation=88, y=-round(land(a)["head"][2] * 1.02), scaleY=0.95)
     arms(a, t + 1.2, 0.3, r=110, l=-110, fr=40, fl=-40, ease="back.out(2)")
     a.mouth("o", t + 1.2)
     body(a, t + 2.0, 0.4, "back.out(1.6)", rotation=0, y=0, scaleY=1)
@@ -231,7 +231,7 @@ def pop_weasel(a, t):
     body(a, t, 0.6, "power1.in", scaleY=0.8, scaleX=1.06)
     both(a, t, 0.6, lambda s: mid_pt(a, s, 1.0, 0.6))
     body(a, t + 0.7, 0.18, "back.out(3)", scaleY=1.08, scaleX=0.96, y=-80)
-    arms(a, t + 0.7, 0.18, r=125, l=-125, fr=-6, fl=6, ease="back.out(3)")
+    arms(a, t + 0.7, 0.18, r=140, l=-140, fr=14, fl=-14, ease="back.out(3)")
     a.mouth("wide", t + 0.7)
     body(a, t + 0.9, 0.3, "power2.in", y=0, scaleY=1, scaleX=1)
     return ends(a, t + 1.4)
@@ -274,9 +274,12 @@ def ring_a_rosy_fall(a, t):
     t = front(a, t)
     for i in range(4):
         body(a, t + i * 0.4, 0.4, rotation=6 if i % 2 == 0 else -6)
-    body(a, t + 1.6, 0.35, "power2.in", scaleY=0.55, scaleX=1.18)
+    body(a, t + 1.6, 0.05, rotation=0)
+    a.fold(a.fold_limit(), t + 1.65, 0.35, "power2.in")
     a.mouth("wide", t + 1.6)
-    arms(a, t + 1.6, 0.3, r=90, l=-90)
+    arms(a, t + 1.65, 0.3, r=60, l=-60, fr=30, fl=-30)
+    eyes_closed(a, t + 2.0)
+    eyes_closed(a, t + 2.4, False)
     body(a, t + 2.5, 0.35, "back.out(2)", scaleY=1, scaleX=1)
     return ends(a, t + 2.9)
 
@@ -291,7 +294,7 @@ def superhero_fly(a, t, dx=500):
     slide(a, t + 0.2, a.x + dx, 1.2, "sine.inOut")
     body(a, t + 1.4, 0.3, "power2.in", y=0, rotation=0)
     a.mouth("wide", t)
-    return ends(a, t + 1.8)
+    return front(a, ends(a, t + 1.8))
 
 
 @move("superhero_pose")
@@ -302,10 +305,11 @@ def superhero_pose(a, t, hold=1.0):
 @move("robot_walk")
 def robot_walk(a, t, dx=300):
     t = front(a, t)
-    arms(a, t, 0.1, r=20, l=-20, fr=-90, fl=90, ease="power4.out")
+    arms(a, t, 0.1, r=12, l=-12, fr=78, fl=-78, ease="power4.out")
     n = 6
     for i in range(n):
         s = "r" if i % 2 == 0 else "l"
+        arms(a, t + 0.1 + i * 0.35, 0.08, **({"fr": 110, "fl": -60} if s == "r" else {"fr": 60, "fl": -110}), ease="power4.out")
         legs_front(a, t + 0.1 + i * 0.35, s, 30, 0.08, "power4.out")
         legs_front(a, t + 0.27 + i * 0.35, s, 0, 0.08, "power4.in")
         a.rot("head", 5 if i % 2 == 0 else -5, t + 0.1 + i * 0.35, 0.08, "power4.out")
@@ -403,7 +407,7 @@ def bus_driver(a, t):
 @move("train_conductor")
 def train_conductor(a, t):
     t2 = M.MOVES["toot_toot"](a, t, 2)
-    return M.MOVES["choo_choo"](a, t2, dx=300, dur=1.4)
+    return front(a, M.MOVES["choo_choo"](a, t2, dx=300, dur=1.4))
 
 
 # ================================================================== garden / kitchen

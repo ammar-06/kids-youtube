@@ -45,14 +45,58 @@ def _map_side(v, part):
     return -min(abs(v), 30)
 
 
+def _hand_hidden(a, view, side, A, F):
+    """would the hand (or the middle of the forearm) end up behind the head for arm / fore rotations A, F?"""
+    g = rig4.geom(a.mod)[view][side]
+    hx, hy, hrx, hry = rig4.land(a.mod, view)["head"]
+    (sx, sy), (ex, ey), (px, py) = g["S"], g["E"], g["H"]
+
+    def rot(x, y, d):
+        c, s_ = math.cos(math.radians(d)), math.sin(math.radians(d))
+        return x * c - y * s_, x * s_ + y * c
+    e = rot(ex - sx, ey - sy, A)
+    E = (sx + e[0], sy + e[1])
+    h = rot(px - ex, py - ey, A + F)
+    H = (E[0] + h[0], E[1] + h[1])
+    M = ((E[0] + H[0]) / 2, (E[1] + H[1]) / 2)
+    inside = lambda q: ((q[0] - hx) / (hrx * 1.02)) ** 2 + ((q[1] - hy) / (hry * 1.02)) ** 2 < 1      # whole hand clear of the head
+    return inside(H) or inside(M)
+
+
+def _keep_hands_visible(a, view, side, A, F):
+    """a raised arm whose hand would vanish behind a big head opens out sideways until the hand shows"""
+    if view not in ("front", "3q") or abs(A) <= 90 or not _hand_hidden(a, view, side, A, F):
+        return A, F
+    sg = 1 if A > 0 else -1
+    for k in range(1, 23):
+        A2, F2 = A - sg * 4 * k, F * max(0.0, 1 - k / 12)
+        if not _hand_hidden(a, view, side, A2, F2):
+            return A2, F2
+    return A, F
+
+
 def arms(a, t, dur, r=None, l=None, fr=None, fl=None, ease="sine.inOut", views=None):
+    last = a.__dict__.setdefault("_arm_last", {"r": [0, 0], "l": [0, 0]})
     for view in (views or (a.view,)):
-        for part, v in (("arm-r", r), ("arm-l", l), ("fore-r", fr), ("fore-l", fl)):
+        vals = {"arm-r": r, "arm-l": l, "fore-r": fr, "fore-l": fl}
+        if view != "side":
+            for sd in "rl":
+                A, F = vals[f"arm-{sd}"], vals[f"fore-{sd}"]
+                if A is None and F is None:
+                    continue
+                A0 = last[sd][0] if A is None else A
+                F0 = last[sd][1] if F is None else F
+                A1, F1 = _keep_hands_visible(a, view, sd, _map(a, A0, view), _map(a, F0, view))
+                last[sd] = [A0, F0]
+                if (A1, F1) != (_map(a, A0, view), _map(a, F0, view)):
+                    vals[f"arm-{sd}"], vals[f"fore-{sd}"] = _map(a, A1, view), _map(a, F1, view)     # _map is its own inverse
+        for part, v in (("arm-r", vals["arm-r"]), ("arm-l", vals["arm-l"]), ("fore-r", vals["fore-r"]), ("fore-l", vals["fore-l"])):
             if v is not None:
                 a.rot(part, _map_side(v, part) if view == "side" else _map(a, v, view), t, dur, ease, view)
 
 
 def rest_arms(a, t, dur=0.3, views=None):
+    a.__dict__["_arm_last"] = {"r": [0, 0], "l": [0, 0]}
     for view in (views or (a.view,)):
         for p in ("arm-r", "arm-l", "fore-r", "fore-l"):
             a.rot(p, 0, t, dur, "sine.inOut", view)
@@ -270,6 +314,10 @@ def bob(a, t, dur=2.0, beat=0.5, amp=14):
         body(a, t + i * beat, beat, y=-amp if i % 2 == 0 else 0)
     body(a, t + n * beat, 0.2, y=0)
     return t + n * beat + 0.2
+
+
+def part_sel(a, part):
+    return a.part(part)
 
 
 @move("nod")
@@ -710,13 +758,15 @@ def sway(a, t, dur=2.4, beat=0.6):
 def bow(a, t, dur=1.0):
     """a polite bow: hand on the tummy, a little dip and a big head nod (no sideways tipping)"""
     t = front(a, t)
-    body(a, t, 0.35, "power2.out", scaleY=0.95, y=10)
-    a.rot("head", 18, t, 0.35)
-    eyes_closed(a, t + 0.2)
+    a.fold(a._leg_len() * 0.28, t, 0.35, "power2.out")
+    a.tw(a.part("head"), {"y": round(hr(a) * 0.22, 1), "duration": 0.35, "ease": "power2.out"}, t)
+    pupils(a, t, 0, 8)
+    eyes_closed(a, t + 0.25)
     eyes_closed(a, t + dur, False)
     hands_to(a, t, 0.35, {"r": _touch_target(a, "r", "tummy")[0]})
     body(a, t + dur, 0.35, rotation=0, scaleY=1, y=0)
-    a.rot("head", 0, t + dur, 0.35)
+    a.tw(a.part("head"), {"y": 0, "duration": 0.35}, t + dur)
+    pupils(a, t + dur, 0, 0)
     rest_arms(a, t + dur, 0.35)
     return t + dur + 0.4
 

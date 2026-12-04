@@ -151,7 +151,7 @@ def graceful_spin(a, t):
 @move("flex_muscles")
 def flex_muscles(a, t, hold=1.0):
     t = front(a, t)
-    arms(a, t, 0.25, r=90, l=-90, fr=-100, fl=100, ease="back.out(2)")
+    arms(a, t, 0.25, r=88, l=-88, fr=92, fl=-92, ease="back.out(2)")        # upper arms out, forearms straight up: muscles!
     body(a, t, 0.25, scaleY=1.04, scaleX=1.04)
     brows(a, t, 6)
     a.mouth("wide", t)
@@ -367,8 +367,12 @@ def dog_high_five(a, t):
 @move("dog_play_dead")
 def dog_play_dead(a, t, hold=1.2):
     t = front(a, t)
-    body(a, t, 0.4, "power2.in", rotation=-86, y=-70, scaleY=0.9)
-    arms(a, t + 0.2, 0.2, r=-30, l=30, fr=-40, fl=40)
+    body(a, t, 0.4, "power2.in", rotation=-86, y=-round(land(a)["head"][2] * 1.02), scaleY=0.95)    # lie on the side, head on the floor
+    arms(a, t + 0.2, 0.2, r=120, l=-120, fr=40, fl=-40)         # paws up in the air
+    legs_front(a, t + 0.2, "r", 40, 0.2)
+    legs_front(a, t + 0.2, "l", 30, 0.2)
+    legs_front(a, t + 0.4 + hold, "r", 0, 0.3)
+    legs_front(a, t + 0.4 + hold, "l", 0, 0.3)
     eyes_closed(a, t + 0.4)
     a.mouth("o", t + 0.4)
     body(a, t + 0.4 + hold, 0.4, "back.out(2)", rotation=0, y=0, scaleY=1)

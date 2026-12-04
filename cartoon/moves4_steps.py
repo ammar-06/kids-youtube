@@ -275,7 +275,7 @@ def f_kick(a, t, b, n):
     for i in range(n):
         s = "r" if i % 2 == 0 else "l"
         piv = a.mod.PIV[a.view][f"leg-{s}"]
-        sg = -1 if piv[0] < 200 else 1
+        sg = 1 if piv[0] < 200 else -1          # screen-left leg turns clockwise to step outward
         a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": 24 * sg, "y": -22, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": b * 0.4, "ease": "power2.out"}, t + i * b)
         a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": 0, "y": 0, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": b * 0.5}, t + i * b + b * 0.45)
         body(a, t + i * b, b * 0.4, rotation=-4 * sg)
@@ -305,7 +305,7 @@ def f_heel(a, t, b, n):
     for i in range(n):
         s = "r" if (i // 2) % 2 == 0 else "l"
         piv = a.mod.PIV[a.view][f"leg-{s}"]
-        sg = -1 if piv[0] < 200 else 1
+        sg = 1 if piv[0] < 200 else -1          # screen-left leg turns clockwise to step outward
         a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": (14 if i % 2 == 0 else -6) * sg, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": b * 0.5}, t + i * b)
         hop(a, t + i * b, 12, b)
     for s in "rl":

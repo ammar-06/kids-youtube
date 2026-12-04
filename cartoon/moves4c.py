@@ -25,6 +25,20 @@ def mid_pt(a, s, gap, fy):
     return (cx(a) + screen(a, s) * hr(a) * gap, S(a, s)[1] + R(a, s) * fy)
 
 
+def overhead(a, t, dur, hold, spread=0.45, lift=0.9, ease="power2.out"):
+    """both hands up over the head (fingertips near each other). On the big-headed kids the real arm cannot get
+    above the head and a stretchy one would lie across the face, so they make a tall V beside the head instead.
+    Returns the time the arms are back down."""
+    hx, hy, hrx, hry = land(a)["head"]
+    pts = {s: (cx(a) + screen(a, s) * hr(a) * spread, hy - hry - hr(a) * lift) for s in "rl"}
+    if all(rig4.can_reach(a.mod, a.view, s, *pts[s]) for s in "rl"):
+        hands_to(a, t, dur, pts, ease)
+    else:
+        arms(a, t, dur, r=140, l=-140, fr=14, fl=-14, ease=ease)
+    rest_arms(a, t + dur + hold, 0.25)
+    return t + dur + hold + 0.25
+
+
 def circle_keys(c, r, n, step, t0=0.0, rx=None, phase=0.0):
     rx = rx or r
     return [(t0 + i * step, (c[0] + rx * math.cos(phase + i * math.pi / 2), c[1] + r * math.sin(phase + i * math.pi / 2)), step, "none") for i in range(n)]
@@ -175,9 +189,7 @@ def twinkle(a, t, dur=1.6):
 def diamond(a, t, hold=1.0):
     """like a diamond in the sky: fingertips meet above the head"""
     t = front(a, t)
-    hx, hy, hrx, hry = land(a)["head"]
-    for s in "rl":
-        reach(a, s, t, [(0, (cx(a) + screen(a, s) * hr(a) * 0.5, hy - hry - hr(a) * 0.8), 0.3, "power2.out")], hold=hold, face=True)
+    overhead(a, t, 0.3, hold, 0.5, 0.8)
     pupils(a, t, 0, -8)
     body(a, t, 0.3, scaleY=1.04)
     body(a, t + 0.3 + hold, 0.3, scaleY=1)
