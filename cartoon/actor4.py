@@ -162,13 +162,23 @@ class Actor:
         piv = self.mod.PIV.get(view or self.view, {}).get("leg-r")
         return max(40.0, self.sole - piv[1]) if piv else self.sole * 0.25
 
-    def _crouch(self, d, t, dur=None, ease="sine.inOut"):
+    def fold(self, depth, t, dur=None, ease="sine.inOut"):
+        """bend forward, seen from the front: the knees bend a little and the upper body sinks over the thighs,
+        so the head and hands come down towards the feet while the feet stay whole. depth = shoulder drop."""
+        d = min(depth, self._leg_len() * 0.3)
+        self._crouch(d, t, dur, ease, depth - d)
+
+    def fold_limit(self):
+        """deepest fold that still shows the shins and feet"""
+        return self._leg_len() * 0.62
+
+    def _crouch(self, d, t, dur=None, ease="sine.inOut", sink=0.0):
         v = self.view
         L = self._leg_len(v)
         kind = "set" if dur is None else "to"
         extra = {} if dur is None else {"duration": dur, "ease": ease}
         for sel in (f".vw-{v} .p-up", ".rb"):          # body / arms / head of this view, and the stretchy arms
-            self.st.tw(f"{self.sel} {sel}", dict({"y": round(d, 1)}, **extra), max(0.0, t), kind)
+            self.st.tw(f"{self.sel} {sel}", dict({"y": round(d + sink, 1)}, **extra), max(0.0, t), kind)
         dx = getattr(self.mod, "DX", 0)          # the wrapper sits inside Grandpa's translate, so its origin is local
         self.st.tw(f"{self.sel} .vw-{v} .p-lw", dict({"scaleY": round(1 - d / L, 3), "svgOrigin": f"{200 - dx:g} {self.sole}", "smoothOrigin": False}, **extra),
                    max(0.0, t), kind)

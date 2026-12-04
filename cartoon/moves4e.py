@@ -85,8 +85,8 @@ def sign_eat(a, t, n=3):
 def sign_sleep(a, t, hold=1.2):
     t = front(a, t)
     c = _touch_target(a, "l", "cheeks")[0]
-    for s in "rl":
-        reach(a, s, t, [(0, (c[0] + (0 if s == "l" else -screen(a, "l") * 12), c[1] + (0 if s == "l" else 14)), 0.3, "power2.out")], hold=hold, face=True)
+    # one hand is the pillow under the cheek; a second hand from the far side would cross the face
+    reach(a, "l", t, [(0, (c[0] + screen(a, "l") * 6, c[1] + 10), 0.3, "power2.out")], hold=hold, face=True)
     a.rot("head", 14 * screen(a, "l"), t, 0.3)
     eyes_closed(a, t + 0.2)
     a.mouth("o", t + 0.3)
@@ -133,7 +133,7 @@ def pop_up(a, t):
     body(a, t - 0.01, 0.01, y=400)
     body(a, t, 0.35, "back.out(1.8)", y=0)
     a.mouth("wide", t + 0.2)
-    arms(a, t + 0.2, 0.2, r=110, l=-110, fr=30, fl=-30, ease="back.out(2)")
+    arms(a, t + 0.2, 0.2, r=140, l=-140, fr=14, fl=-14, ease="back.out(2)")       # hands up in a V (points up in profile too)
     return ends(a, t + 0.9)
 
 
@@ -315,7 +315,8 @@ def tuck_in(a, t):
     eyes_closed(a, t + 0.8, True, 0.4)
     a.rot("head", 10, t + 0.8, 0.4)
     body(a, t + 0.8, 0.4, scaleY=0.97)
-    return t + 2.0
+    eyes_closed(a, t + 1.7, False)          # snug and happy, then back to the scene
+    return ends(a, t + 1.7)
 
 
 @move("splash_bath")
@@ -399,15 +400,18 @@ def set_table(a, t, n=3):
 @move("blow_candles")
 def blow_candles(a, t):
     t = front(a, t)
-    body(a, t, 0.5, scaleY=1.05)
+    body(a, t, 0.45, scaleY=1.05)          # big breath in
     a.mouth("smile", t)
     a.rot("head", -4, t, 0.4)
+    body(a, t + 0.45, 0.1, scaleY=1)
+    a.fold(a._leg_len() * 0.22, t + 0.55, 0.25, "power2.out")     # lean over the cake and blow
     a.mouth("o", t + 0.6)
-    body(a, t + 0.6, 0.6, rotation=6, scaleY=0.96)
-    a.rot("head", 10, t + 0.6, 0.3)
+    a.rot("head", 12, t + 0.55, 0.25)
+    a.rot("head", 0, t + 1.2, 0.2)
     a.mouth("wide", t + 1.3)
     hop(a, t + 1.3, 40, 0.4)
-    return M.clap_seq(a, [(t + 1.8, "mid"), (t + 2.15, "mid"), (t + 2.5, "mid")], t + 1.4)
+    end = M.clap_seq(a, [(t + 1.8, "mid"), (t + 2.15, "mid"), (t + 2.5, "mid")], t + 1.4)
+    return ends(a, end)
 
 
 @move("open_present")
@@ -451,7 +455,7 @@ def calm_breath(a, t, n=2):
     t = front(a, t)
     for i in range(n):
         tt = t + i * 1.6
-        arms(a, tt, 0.8, r=90, l=-90, fr=-20, fl=20, ease="sine.inOut")
+        arms(a, tt, 0.8, r=135, l=-135, fr=12, fl=-12, ease="sine.inOut")      # arms float up while breathing in
         body(a, tt, 0.8, scaleY=1.05)
         eyes_closed(a, tt + 0.1)
         a.mouth("smile", tt)

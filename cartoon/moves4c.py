@@ -392,11 +392,12 @@ def put_on_hat(a, t):
 @move("tie_shoes")
 def tie_shoes(a, t, dur=1.4):
     t = front(a, t)
-    body(a, t, 0.3, "power2.out", scaleY=0.8, scaleX=1.06)
-    a.rot("head", 10, t, 0.3)
+    dep = a.fold_limit()
+    a.fold(dep, t, 0.3, "power2.out")          # fold forward over the feet
+    a.rot("head", 14, t, 0.3)
     pupils(a, t, 0, 8)
     leg = a.mod.PIV[a.view]["leg-r"][0]
-    toe = land(a)["toe"] - 30
+    toe = land(a)["toe"] - 22 - dep          # the arms ride down with the fold: the hands land on the shoe tops
     for s in "rl":
         reach(a, s, t, [(0, (leg + screen(a, s) * 16, toe), 0.3, "power2.out")] + wiggle_keys((leg + screen(a, s) * 16, toe), (leg + screen(a, s) * 30, toe - 14), int(dur / 0.2), 0.2, t0=0.3))
     body(a, t + 0.3 + dur, 0.3, "back.out(2)", scaleY=1, scaleX=1)
@@ -417,8 +418,8 @@ def swim_crawl(a, t, n=4, step=0.55):
     for i in range(n):
         s, o = ("r", "l") if i % 2 == 0 else ("l", "r")
         sg = 1 if s == "r" else -1
-        arms(a, t + i * step, step / 2, **{s: 125 * sg, f"f{s}": -10 * sg}, ease="sine.out")
-        arms(a, t + i * step + step / 2, step / 2, **{s: -30 * sg, f"f{s}": -20 * sg}, ease="sine.in")
+        arms(a, t + i * step, step / 2, **{s: 145 * sg, f"f{s}": 10 * sg}, ease="sine.out")     # reach up over the head
+        arms(a, t + i * step + step / 2, step / 2, **{s: 12 * sg, f"f{s}": -8 * sg}, ease="sine.in")   # and pull down to the hip
         a.rot("head", 8 * sg, t + i * step, step)
     a.rot("head", 0, t + n * step, 0.2)
     rest_arms(a, t + n * step, 0.25)
@@ -448,16 +449,16 @@ def bat_swing(a, t):
 def shoot_hoop(a, t):
     t = front(a, t)
     body(a, t, 0.3, "power2.out", scaleY=0.86)
-    both(a, t, 0.3, lambda s: mid_pt(a, s, 1.2, -0.05))
+    both(a, t, 0.3, lambda s: mid_pt(a, s, 0.9, -0.25))          # ball held up by the chin
     body(a, t + 0.35, 0.25, "power2.out", y=-90, scaleY=1.05)
-    arms(a, t + 0.35, 0.25, r=125, l=-125, fr=-10, fl=10, ease="power2.out")
+    arms(a, t + 0.35, 0.14, r=145, l=-145, fr=12, fl=-12, ease="power2.out")     # release up high, held on the follow-through
     body(a, t + 0.6, 0.3, "power2.in", y=0, scaleY=1)
     pupils(a, t + 0.35, 0, -8)
-    rest_arms(a, t + 1.0, 0.3)
-    pupils(a, t + 1.2, 0, 0)
+    rest_arms(a, t + 1.15, 0.3)
+    pupils(a, t + 1.3, 0, 0)
     a.mouth("wide", t + 1.0)
-    a.mouth("smile", t + 1.4)
-    return t + 1.4
+    a.mouth("smile", t + 1.45)
+    return t + 1.5
 
 
 @move("bounce_ball")
@@ -544,12 +545,13 @@ def cycle(a, t, dur=2.0):
     """pedalling in place: hands on handlebars, knees pumping"""
     t = front(a, t)
     both(a, t, 0.25, lambda s: mid_pt(a, s, 2.2, 0.35))
-    n = int(dur / 0.25)
+    st = 0.34
+    n = int(dur / st)
     for i in range(n):
         s = "r" if i % 2 == 0 else "l"
-        legs_front(a, t + 0.25 + i * 0.25, s, 40, 0.125)
-        legs_front(a, t + 0.25 + i * 0.25 + 0.125, s, 0, 0.125, "sine.in")
-        body(a, t + 0.25 + i * 0.25, 0.25, rotation=3 if i % 2 == 0 else -3)
+        legs_front(a, t + 0.25 + i * st, s, 62, st / 2)
+        legs_front(a, t + 0.25 + i * st + st / 2, s, 0, st / 2, "sine.in")
+        body(a, t + 0.25 + i * st, st, rotation=3 if i % 2 == 0 else -3, y=-6 if i % 2 == 0 else 0)
     body(a, t + 0.25 + dur, 0.2, rotation=0)
     rest_arms(a, t + 0.25 + dur, 0.25)
     return t + 0.5 + dur
@@ -716,7 +718,7 @@ def teacher_point(a, t, n=3):
     t = front(a, t)
     keys = []
     for i in range(n):
-        keys += [(i * 0.6, out_pt(a, "l", 0.8, -0.3 + 0.25 * i), 0.25, "power2.out")]
+        keys += [(i * 0.6, out_pt(a, "l", 0.85, (-0.45, -0.25, -0.4)[i % 3]), 0.25, "power2.out")]     # tapping words up on the board
     reach(a, "l", t, keys, hold=0.3)
     a.talk(t, t + n * 0.6)
     pupils(a, t, 8 * screen(a, "l"), 0)

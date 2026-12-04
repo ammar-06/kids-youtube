@@ -108,11 +108,14 @@ def snake_slither(a, t, n=6):
 @move("fish_swim")
 def fish_swim(a, t, dur=1.6):
     t = front(a, t)
-    both(a, t, 0.25, lambda s: mid_pt(a, s, 0.8, 0.36))     # hands together in front of the chest, the fish's tail
+    fin = lambda s, k: (cx(a) + screen(a, s) * hr(a) * (1.7 if k else 1.35), S(a, s)[1] + R(a, s) * (0.62 if k else 0.78))
+    both(a, t, 0.25, lambda s: fin(s, 0))     # hands as little fins by the hips
     a.mouth("o", t + 0.2)
     for i in range(int(dur / 0.3)):
         a.mouth("o" if i % 2 == 0 else "smile", t + 0.25 + i * 0.3)
-        body(a, t + 0.25 + i * 0.3, 0.3, rotation=6 if i % 2 == 0 else -6)
+        both(a, t + 0.25 + i * 0.3, 0.15, lambda s: fin(s, 1))
+        both(a, t + 0.4 + i * 0.3, 0.15, lambda s: fin(s, 0))
+        body(a, t + 0.25 + i * 0.3, 0.3, x=14 if i % 2 == 0 else -14, skewX=5 if i % 2 == 0 else -5)
     return ends(a, t + 0.3 + dur)
 
 
@@ -183,18 +186,23 @@ def cow_moo(a, t):
 @move("sheep_baa")
 def sheep_baa(a, t):
     t = front(a, t)
-    a.mouth("wide", t)
+    a.rot("head", -10, t, 0.2)          # chin up for a big baa-aa-aa
     for i in range(6):
-        a.rot("head", 5 if i % 2 == 0 else -5, t + i * 0.12, 0.12)
-        body(a, t + i * 0.12, 0.12, x=3 if i % 2 == 0 else -3)
-    return ends(a, t + 0.8)
+        a.mouth("wide" if i % 2 == 0 else "o", t + 0.2 + i * 0.12)
+        a.rot("head", -10 + (5 if i % 2 == 0 else -5), t + 0.2 + i * 0.12, 0.12)
+        body(a, t + 0.2 + i * 0.12, 0.12, x=5 if i % 2 == 0 else -5)
+    return ends(a, t + 1.0)
 
 
 @move("pig_snort")
 def pig_snort(a, t, n=3):
     t = front(a, t)
     nz = land(a)["nose"]
-    reach(a, "r", t, [(0, (nz[0] + screen(a, "r") * 4, nz[1] + 4), 0.2, "power2.out")], hold=n * 0.3 + 0.2, face=True)
+    if rig4.name(a.mod) == "grandpa4":
+        both(a, t, 0.2, lambda s: (cx(a) + screen(a, s) * hr(a) * 0.9, land(a)["tummy"][1]))
+        a.rot("head", -10, t, 0.2)
+    else:
+        reach(a, "r", t, [(0, (nz[0] + screen(a, "r") * 4, nz[1] + 4), 0.2, "power2.out")], hold=n * 0.3 + 0.2, face=True)
     for i in range(n):
         body(a, t + 0.3 + i * 0.3, 0.1, y=-10)
         body(a, t + 0.4 + i * 0.3, 0.2, y=0)
@@ -335,7 +343,7 @@ def jog(a, t, dx=600):
 
 @move("sprint")
 def sprint(a, t, dx=900):
-    return _gait(a, t, dx, 0.3, 46, 115, 0.34, 13, 60, 80, 100, 22)
+    return _gait(a, t, dx, 0.3, 46, 115, 0.34, 13, 52, 70, 78, 22)
 
 
 @move("proud_march")
@@ -396,34 +404,49 @@ def tip_tap_walk(a, t, dx=320):
 
 @move("baby_crawl")
 def baby_crawl(a, t, dx=300):
+    """down on hands and knees: folded over, hands patting the floor in turn while shuffling along"""
     t = front(a, t)
-    body(a, t, 0.4, "power2.out", scaleY=0.62, scaleX=1.12)
-    both(a, t, 0.4, lambda s: out_pt(a, s, 0.2, 0.95))
-    n = 6
+    dep = a.fold_limit()
+    a.fold(dep, t, 0.35, "power2.out")
+    a.rot("head", -6, t, 0.35)          # chin up, looking ahead
+    floor = land(a)["toe"] - 14 - dep      # the arms ride down with the fold
+    n, step = 6, 0.35
+    for s in "rl":
+        sg = screen(a, s)
+        base = (cx(a) + sg * hr(a) * 1.25, floor)
+        up = (cx(a) + sg * hr(a) * 1.45, floor - 34)
+        keys = [(0, base, 0.35, "power2.out")]
+        for i in range(n):
+            if (i % 2 == 0) == (s == "r"):
+                keys += [(0.35 + i * step, up, step / 2, "sine.out"), (0.35 + i * step + step / 2, base, step / 2, "sine.in")]
+        reach(a, s, t, keys, hold=0.05)
     for i in range(n):
-        s = "r" if i % 2 == 0 else "l"
-        hands_to(a, t + 0.4 + i * 0.35, 0.35, {s: out_pt(a, s, 0.35, 0.85)})
-        hands_to(a, t + 0.4 + i * 0.35 + 0.17, 0.17, {s: out_pt(a, s, 0.2, 0.95)})
-        body(a, t + 0.4 + i * 0.35, 0.35, rotation=4 if i % 2 == 0 else -4)
-    slide(a, t + 0.4, a.x + dx, n * 0.35, "none")
-    body(a, t + 0.4 + n * 0.35, 0.4, "back.out(2)", scaleY=1, scaleX=1, rotation=0)
-    rest_arms(a, t + 0.4 + n * 0.35, 0.4)
-    return t + 0.8 + n * 0.35
+        body(a, t + 0.35 + i * step, step, skewX=4 if i % 2 == 0 else -4)
+    slide(a, t + 0.35, a.x + dx, n * step, "none")
+    a.mouth("wide", t + 0.35)
+    body(a, t + 0.4 + n * step, 0.4, "back.out(2)", scaleY=1, scaleX=1, skewX=0)
+    a.rot("head", 0, t + 0.4 + n * step, 0.3)
+    a.mouth("smile", t + 0.4 + n * step)
+    return t + 0.8 + n * step
 
 
 # ================================================================== playground
 @move("swing_pump")
 def swing_pump(a, t, n=3):
+    """on a swing: hands up holding the ropes, legs kick out going up and tuck coming back"""
     t = front(a, t)
-    both(a, t, 0.25, lambda s: out_pt(a, s, 0.4, -0.05))
+    arms(a, t, 0.25, r=140, l=-140, fr=14, fl=-14)
+    body(a, t, 0.25, y=-24)
     for i in range(n):
         tt = t + 0.25 + i * 1.0
-        body(a, tt, 0.5, "sine.inOut", rotation=14, y=-40, x=40)
-        legs_front(a, tt, "r", 40, 0.5)
-        legs_front(a, tt, "l", 40, 0.5)
-        body(a, tt + 0.5, 0.5, "sine.inOut", rotation=-10, y=0, x=-30)
-        legs_front(a, tt + 0.5, "r", 0, 0.5)
-        legs_front(a, tt + 0.5, "l", 0, 0.5)
+        body(a, tt, 0.5, "sine.inOut", y=-58, x=26, scaleY=1.02)
+        legs_front(a, tt, "r", 46, 0.5, "sine.inOut")
+        legs_front(a, tt, "l", 46, 0.5, "sine.inOut")
+        a.rot("head", -6, tt, 0.5)
+        body(a, tt + 0.5, 0.5, "sine.inOut", y=-24, x=-22, scaleY=1)
+        legs_front(a, tt + 0.5, "r", 0, 0.5, "sine.inOut")
+        legs_front(a, tt + 0.5, "l", 0, 0.5, "sine.inOut")
+        a.rot("head", 4, tt + 0.5, 0.5)
     a.mouth("wide", t)
     return ends(a, t + 0.25 + n * 1.0)
 
@@ -431,10 +454,10 @@ def swing_pump(a, t, n=3):
 @move("slide_down")
 def slide_down(a, t, dx=420):
     t = front(a, t)
-    arms(a, t, 0.2, r=110, l=-110, fr=20, fl=-20)
-    body(a, t, 0.2, scaleY=0.85, rotation=-8 if dx > 0 else 8)
-    a.tw("", {"y": -160}, t - 0.01, "set")
-    a.tw("", {"y": 0, "duration": 0.9, "ease": "power2.in"}, t + 0.2)
+    arms(a, t, 0.2, r=140, l=-140, fr=14, fl=-14)          # wheee: hands up
+    body(a, t, 0.2, scaleY=0.88, skewX=6 if dx > 0 else -6)
+    a.tw("", {"y": -60}, t - 0.01, "set")                    # from the top of a little slide
+    a.tw("", {"y": 0, "duration": 0.9, "ease": "power1.in"}, t + 0.2)
     slide(a, t + 0.2, a.x + dx, 0.9, "power1.in")
     a.mouth("wide", t)
     return ends(a, t + 1.2)
@@ -545,10 +568,14 @@ for _name, _px, _py, _head in (("look_up", 0, -9, -10), ("look_down", 0, 9, 12),
 def peek_out(a, t):
     """lean out from the side as if peeking round a tree"""
     t = front(a, t)
-    body(a, t, 0.35, "power2.out", rotation=-16, x=-30)
+    body(a, t, 0.35, "power2.out", skewX=7, x=-34)          # lean out from the hip, feet stay put
+    a.rot("head", -12, t, 0.35)
+    hands_to(a, t, 0.35, {"r": (S(a, "r")[0] - screen(a, "r") * R(a, "r") * 0.35, S(a, "r")[1] + R(a, "r") * 0.25)})   # hand on the tree edge
     pupils(a, t, -8, 0)
     a.mouth("o", t + 0.3)
-    body(a, t + 1.0, 0.3, "power2.in", rotation=0, x=0)
+    body(a, t + 1.0, 0.3, "power2.in", skewX=0, x=0)
+    a.rot("head", 0, t + 1.0, 0.3)
+    rest_arms(a, t + 1.0, 0.3)
     a.mouth("wide", t + 1.3)
     hop(a, t + 1.3, 40, 0.4)
     return ends(a, t + 1.8)
@@ -787,7 +814,7 @@ def clap_proud(a, t):
 def pat_head(a, t, n=3):
     """patting someone short on the head (hand out low to the side)"""
     t = front(a, t)
-    p = out_pt(a, "l", 0.7, 0.35)
+    p = out_pt(a, "l", 0.78, 0.62)          # down at the height of a little one's head
     reach(a, "l", t, [(0, p, 0.25, "power2.out")] + wiggle_keys(p, (p[0], p[1] + 16), n * 2, 0.18, t0=0.25))
     pupils(a, t, 7 * screen(a, "l"), 7)
     a.rot("head", 8, t, 0.3)

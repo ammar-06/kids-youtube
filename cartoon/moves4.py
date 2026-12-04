@@ -492,17 +492,20 @@ def touch(a, t, what="nose", hold=0.7, sides="rl", taps=()):
     t = front(a, t)
     if what in ("nose", "mouth") and sides == "rl":      # one hand: two forearms crossed over the face look odd
         sides = "r"
-    if what in ("knees", "toes"):        # bend down to reach
-        body(a, t, 0.25, "power2.out", scaleY=0.86 if what == "knees" else 0.8, scaleX=1.05)
+    if what == "knees":        # bend down to reach
+        body(a, t, 0.25, "power2.out", scaleY=0.86, scaleX=1.05)
+    elif what == "toes":       # fold forward: the upper body sinks over the thighs, the feet stay whole
+        a.fold(a.fold_limit(), t, 0.25, "power2.out")
+    if what in ("knees", "toes"):
         body(a, t + 0.25 + hold, 0.35, "back.out(2)", scaleY=1, scaleX=1)
-        a.rot("head", 8, t, 0.25)
+        a.rot("head", 8 if what == "knees" else 14, t, 0.25)
         a.rot("head", 0, t + 0.25 + hold, 0.3)
         pupils(a, t, 0, 7)
         pupils(a, t + 0.25 + hold, 0, 0)
     if what == "eyes":
         eyes_closed(a, t + 0.2)
         eyes_closed(a, t + 0.25 + hold, False)
-    dcr = a.crouch_depth(0.86 if what == "knees" else 0.8) if what in ("knees", "toes") else 0.0
+    dcr = a.crouch_depth(0.86) if what == "knees" else a.fold_limit() if what == "toes" else 0.0
     for side in sides:
         (tx, ty), around = _touch_target(a, side, what)
         if dcr:     # arms ride down with the crouch; toes stay on the floor, knees drop with the bent legs
