@@ -628,7 +628,7 @@ def forest(k):
             A(k, "props", shrooms(k, 470, 1010, 0.8) + fern(k, 330, 1060, 0.9) + fern(k, 1560, 1040, 0.8, flip=True))
             A(k, "props", rabbit(k, 250, 1050, 0.9, hop=200))
         else:
-            A(k, "props", rabbit(k, 250, 1050, 0.9, hop=200, col="#ffffff"))
+            A(k, "props", rabbit(k, 250, 1050, 0.9, hop=200, col="#c9a27e"))   # a brown hare shows up on the snow
         sunbeams(k, 420, 4, 18)
     else:
         # right: oak with a long branch (bird + nest); left: fallen hollow log, hedgehog, grazing deer behind
@@ -1128,7 +1128,7 @@ def lake_scene(k, top=722, peaks=None, frozen=False):
         yoyo(k, f"#{rid}", {"opacity": 0.4, "x": 10}, 1.1)
 
 
-def dock(k, near=(1600, 930, 300), far=(1500, 765, 140)):
+def dock(k, near=(1590, 880, 270), far=(1500, 765, 140)):   # starts at the shore, runs out over the water
     (nx, ny, nw), (fx, fy, fw) = near, far
     snow = k.weather == "snow"
     deck, side, post = "#c8905a", "#9a6438", "#7a4a28"
@@ -1280,7 +1280,7 @@ def willow(k, x, y, s=1.0):
         sx = -230 + i * 22
         top = -380 + abs(sx) * 0.35
         ln = k.rnd.uniform(220, 330)
-        strands += f'<path d="M{sx} {top:.0f} Q{sx + 12} {top + ln * 0.5:.0f} {sx - 4} {top + ln:.0f}" stroke="{(c, dk, lt)[i % 3]}" stroke-width="{16 if i % 2 else 12}" fill="none" stroke-linecap="round"/>'
+        strands += f'<path d="M{sx} {top:.0f} Q{sx + 12} {top + ln * 0.5:.0f} {sx - 4} {top + ln:.0f}" stroke="{(c, dk, lt)[i % 3] if not snow else ("#9a7a54", "#87683f")[i % 2]}" stroke-width="{(16 if i % 2 else 12) if not snow else (6 if i % 2 else 4)}" fill="none" stroke-linecap="round"/>'
     swing(k, gid, 2.0, "0 -400", 2.6)
     return G(x, y, s, trunk + f'<g id="{gid}">{dome}{strands}</g>')
 
@@ -1905,7 +1905,7 @@ def orchard(k):
         apple_drop(k, 300, 780, 1000, 4.2, 0.6)
         apple_drop(k, 1660, 800, 1010, 4.8, 2.4)
         A(k, "props", bird_perch(k, 1830, 900, 0.8, "#4aa8ff"))
-        A(k, "props", paper_lanterns(k, 330, 1600, 360, 70, 8))
+        A(k, "props", paper_lanterns(k, 360, 1590, 600, 60, 8))   # strung between the two apple trees
         bees(k, 1700, 760, 2, 120, 60)
     else:
         A(k, "mid", k.fence(800, 0, 1920))
@@ -1984,7 +1984,7 @@ def dome_tent(k, x, y, s=1.0, col="#4ab8ff"):
 def camper(k, x, y, s=1.0):
     snow = k.weather == "snow"
     win = "#ffd86a" if k.night else "#bfe6ff"
-    inner = (f'<path d="M-200 -40 Q-210 -250 0 -260 Q170 -260 220 -120 Q240 -60 220 -40z" fill="#f4f0e8"/>'
+    inner = (f'<path d="M-200 -40 Q-210 -250 0 -260 Q170 -260 220 -120 Q240 -60 220 -40z" fill="{"#ffd9a8" if snow else "#f4f0e8"}"/>'
              f'<path d="M-205 -120 L230 -120 L232 -90 L-206 -90z" fill="#3ab0a0"/>'
              f'<path d="M-200 -40 L220 -40 Q230 -20 210 -10 L-190 -10 Q-206 -20 -200 -40z" fill="#c8ccd8"/>'
              f'<rect x="-150" y="-220" width="100" height="70" rx="20" fill="{win}" stroke="#c8ccd8" stroke-width="8"/>'
@@ -2200,6 +2200,7 @@ def oasis_pool(k, cx, cy, rx, ry):
 
 @bgkit.theme("desert_oasis", weathers=("clear", "cloudy", "windy"), arrangements=2)
 def desert_oasis(k):
+    k.leaf_cols = ("#f0d4a0", "#e2bc80", "#d4a868")      # wind carries sand and dry grass here
     k.sky()
     haze = {"morning": "#ffe0c8", "sunset": "#ffb090", "night": "#4a5a9a"}.get(k.time, "#fff2dc")
     if k.arr == 0:
@@ -2219,7 +2220,7 @@ def desert_oasis(k):
     A(k, "ground", dunes)
     if k.arr == 0:
         oasis_pool(k, 330, 960, 260, 56)
-        A(k, "props", k.tree(170, 950, 1.1, "palm") + k.tree(470, 930, 0.85, "palm") + k.tree(90, 1040, 0.7, "palm"))
+        A(k, "props", k.tree(130, 898, 1.1, "palm") + k.tree(540, 896, 0.85, "palm") + k.tree(690, 1066, 0.65, "palm"))   # around the pool, not in it
         A(k, "props", reeds(k, 560, 960, 0.5))
         A(k, "props", saguaro(k, 1620, 960, 1.0) + barrel_cactus(1450, 1000, 0.7) + prickly_pear(1840, 1060, 0.8))
         A(k, "props", meerkats(k, 1460, 1060, 0.75))
@@ -2229,7 +2230,7 @@ def desert_oasis(k):
             tumbleweed(k, 1040, 0.8, 6, 0.8)
     else:
         oasis_pool(k, 1580, 980, 290, 58)
-        A(k, "props", k.tree(1500, 950, 1.0, "palm") + k.tree(1800, 960, 1.15, "palm") + k.tree(1700, 1060, 0.7, "palm"))
+        A(k, "props", k.tree(1360, 915, 1.0, "palm") + k.tree(1885, 935, 1.15, "palm") + k.tree(1235, 1066, 0.7, "palm"))
         A(k, "props", desert_tent(k, 260, 960, 0.85))
         A(k, "props", lantern(k, 470, 940, 0.9))
         A(k, "props", saguaro(k, 620, 900, 0.55, ((1, 0.5),)) + rock(90, 1060, 0.7, "#e0a070") + lizard(k, 60, 990, 0.7))

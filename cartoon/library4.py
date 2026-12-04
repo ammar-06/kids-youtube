@@ -8,7 +8,7 @@
 import importlib
 import moves4
 
-MOVE_PACKS = ("moves4b", "moves4_steps", "moves4c", "moves4d", "moves4e", "moves4f", "moves4g", "moves4h")
+MOVE_PACKS = ("moves4b", "moves4_steps", "moves4c", "moves4d", "moves4e", "moves4f", "moves4g", "moves4h", "moves4i")
 BG_PACKS = ("bg_outdoor", "bg_nature", "bg_water", "bg_town", "bg_indoor", "bg_fantasy")
 
 for _m in MOVE_PACKS:

@@ -21,7 +21,8 @@ def barn(k, x, y, s=1.0):
            f'<rect x="-40" y="-290" width="80" height="60" rx="6" fill="{win}" stroke="#fff" stroke-width="8"/>'
            f'<rect x="-200" y="-12" width="400" height="12" fill="#000" opacity="0.08"/></g>')
     if k.night:
-        k.add("lights", f'<circle cx="{x:.0f}" cy="{y - 260 * s:.0f}" r="{90 * s:.0f}" fill="#ffd86a" opacity="0.18"/>')
+        k.add("lights", f'<circle cx="{x:.0f}" cy="{y - 260 * s:.0f}" r="{70 * s:.0f}" fill="#ffd86a" opacity="0.10"/>'
+                        f'<circle cx="{x:.0f}" cy="{y - 260 * s:.0f}" r="{48 * s:.0f}" fill="#ffd86a" opacity="0.12"/>')
     return svg
 
 
@@ -53,6 +54,8 @@ def haybale(x, y, s=1.0):
 
 def chicken(k, x, y, s=1.0, col="#ffffff"):
     cid = k.id("ck")
+    if k.weather == "snow" and col == "#ffffff":
+        col = "#f6d6a0"          # a white hen would vanish on the snow
     svg = (f'<g transform="translate({x:.0f} {y:.0f}) scale({s:.2f})"><ellipse cx="0" cy="-30" rx="34" ry="28" fill="{col}"/>'
            f'<path d="M-30 -40 Q-52 -70 -34 -60 Q-44 -80 -24 -54z" fill="{col}"/>'
            f'<path d="M-8 0 v-6 M8 0 v-6" stroke="#ff9a2a" stroke-width="4"/>'

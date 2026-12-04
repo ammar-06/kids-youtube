@@ -17,10 +17,16 @@ Writing a theme:
         k.sky(); k.far_hills(); k.ground(y=820)
         k.add("mid", barn_svg); k.anim(lambda st, t0, t1: ...)
 """
+import json
 import math
+import os
 import random
 import zlib
 
+try:
+    SUN_SPOTS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sun_spots.json")))
+except (OSError, ValueError):
+    SUN_SPOTS = {}
 S = '<svg width="1920" height="1080" viewBox="0 0 1920 1080" style="position:absolute;left:0;top:0;overflow:visible">'
 TIMES = ("morning", "day", "sunset", "night")
 WEATHERS = ("clear", "cloudy", "windy", "rain", "snow")
@@ -70,6 +76,7 @@ def look_id(n, t, w, l):
 def build(name, time="day", weather="clear", layout=0, p="bg_", seed=None):
     th = THEMES[name]
     k = Ctx(p, time, weather, layout, seed if seed is not None else zlib.crc32(f"{name}/{layout}".encode()) % 10007, th["kind"])
+    k.name = name
     th["fn"](k)
     return k.svgs() + (k.animate,)
 
@@ -180,16 +187,36 @@ class Ctx:
             stops = [mix(a, b, 0.5) for a, b in zip(SKY[self.time], SKY_W[self.weather])]
         self.defs_add(grad(p + "sky", stops))
         self.add("sky", f'<rect width="1920" height="1080" fill="url(#{p}sky)"/>')
+        # where the sun / moon goes: a theme's own sun_x, else the clear patch of sky found by sun_spots.py, else the usual place
+        spot = {}
+        if getattr(self, "sun_x", None) is None and not getattr(self, "no_table", False):
+            spot = SUN_SPOTS.get(f"{getattr(self, 'name', '')}/{self.arr}", {})
+
+        def at(time, x0, y0):
+            if getattr(self, "sun_x", None) is not None:
+                return self.X(self.sun_x), y0
+            if time in spot:
+                return self.X(spot[time][0]), spot[time][1]
+            return self.X(x0), y0
+        orb = None
+        self._orb_i = None
         if self.night:
-            self.stars(70)
-            self.moon(self.X(1560), 170)
+            if self.weather != "rain":             # rain clouds hide the moon and stars
+                self.stars(70)
+                orb = at("night", 1560, 170)
+                self._orb_i = len(self.L["sky"])
+                self.moon(*orb)
         elif sun and self.weather in ("clear", "windy"):
-            if self.time == "sunset":
-                self.sun(self.X(1500), horizon - 150, 120, ("#fff2c0", "#ffb060", "#ff7a3a"), face=True)
+            self._orb_i = len(self.L["sky"])
+            if self.time == "sunset":              # low, but above the props so its face stays clear
+                orb = at("sunset", 1500, min(horizon - 150, 260))
+                self.sun(*orb, 110, ("#fff2c0", "#ffb060", "#ff7a3a"), face=True)
             elif self.time == "morning":
-                self.sun(self.X(320), 260, 90, face=True)
+                orb = at("morning", 320, 260)
+                self.sun(*orb, 90, face=True)
             else:
-                self.sun(self.X(1640), 150, 84, face=True)
+                orb = at("day", 1640, 150)
+                self.sun(*orb, 84, face=True)
         if clouds is None:
             clouds = {"clear": 3, "windy": 4, "cloudy": 7, "rain": 8, "snow": 6}[self.weather]
         col = {"rain": ("#a8b2c2", "#8a96a8"), "cloudy": ("#f2f4f8", "#c8d2de"), "snow": ("#f6f8fc", "#d6dee8")}.get(
@@ -197,11 +224,13 @@ class Ctx:
         if self.time == "sunset":
             col = ("#ffe0c8", "#f0a890")
         if self.night:
-            col = ("#4a5290", "#353c74")
+            col = ("#727ab4", "#5a629c") if self.weather != "rain" else ("#5a628e", "#474e78")
         speed = 260 if self.weather == "windy" else 110
         for i in range(clouds):
             x = self.rnd.uniform(-100, 1900)
             y = self.rnd.uniform(70, 360 if self.weather in ("rain", "cloudy") else 300)
+            if orb and abs(x - orb[0]) < 260 and abs(y - orb[1]) < 170:   # never parked over the sun's or moon's face
+                x = (x + 560 + 100) % 2000 - 100
             s = self.rnd.uniform(0.55, 1.15) * (1.25 if self.weather in ("rain", "cloudy") else 1)
             cid = self.id("cl")
             self.add("sky", self.cloud(cid, x, y, s, col))
@@ -212,7 +241,7 @@ class Ctx:
         elif self.weather == "snow":
             self.snowfall()
         elif self.weather == "windy":
-            self.wind_leaves()
+            self.wind_leaves(cols=getattr(self, "leaf_cols", None))
         if not self.night and self.weather in ("clear", "windy") and self.rnd.random() < 0.8:
             self.birds(3)
 
@@ -280,8 +309,13 @@ class Ctx:
             bid = self.id("bd")
             y = self.rnd.uniform(160, 380)
             s = self.rnd.uniform(0.6, 1.0)
-            self.add("sky", f'<g id="{bid}" transform="translate(-80 {y:.0f}) scale({s:.2f})"><g class="{bid}w">'
-                            f'<path d="M-24 0 Q-12 -14 0 0 Q12 -14 24 0" fill="none" stroke="#3a3a4a" stroke-width="5" stroke-linecap="round"/></g></g>')
+            svg_b = (f'<g id="{bid}" transform="translate(-80 {y:.0f}) scale({s:.2f})"><g class="{bid}w">'
+                     f'<path d="M-24 0 Q-12 -14 0 0 Q12 -14 24 0" fill="none" stroke="#3a3a4a" stroke-width="5" stroke-linecap="round"/></g></g>')
+            if getattr(self, "_orb_i", None) is not None:      # birds fly behind the sun, never across its face
+                self.L["sky"].insert(self._orb_i, svg_b)
+                self._orb_i += 1
+            else:
+                self.add("sky", svg_b)
             d = self.rnd.uniform(9, 14)
             off = self.rnd.uniform(0, 4)
 
@@ -343,6 +377,8 @@ class Ctx:
     # ---------------------------------------------------------------- far layers
     def far_hills(self, y=700, cols=None, n=2):
         cols = cols or ["#b8e68a", "#9ed46e"]
+        if self.weather == "snow":      # snow covers the far hills whatever colour the theme asked for
+            cols = [mix(c, "#eef3fa", 0.85) for c in cols]
         for i in range(n):
             self.add("far", f'<path d="{wave_path(y + i * 60, 40 - i * 8, 5 + i * 2, phase=self.rnd.uniform(0, 6))}" fill="{cols[i % len(cols)]}"/>')
 
@@ -394,6 +430,8 @@ class Ctx:
                 x += w + self.rnd.uniform(6, 30)
 
     def far_trees(self, y=760, cols=("#5aa848", "#4a9a3c")):
+        if self.weather == "snow":
+            cols = [mix(c, "#e4ecf6", 0.8) for c in cols]
         for j, c in enumerate(cols):
             x = -40 + j * 40
             while x < 1960:
@@ -482,7 +520,7 @@ class Ctx:
         else:
             c = cols or {"round": ("#5fbf4a", "#4fae3c", "#78d562"), "apple": ("#5fbf4a", "#4fae3c", "#78d562"),
                          "blossom": ("#ffb8d8", "#ff9ac4", "#ffd0e4"), "autumn": ("#ff9a3a", "#e8642a", "#ffc23a")}.get(kind, ("#5fbf4a", "#4fae3c", "#78d562"))
-            if snow and kind != "blossom":
+            if snow:
                 c = ("#e8f2ff", "#d4e2f4", "#ffffff")
             extra = ""
             if kind == "apple" and not snow:
