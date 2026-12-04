@@ -135,7 +135,7 @@ class Actor:
             # a squash lower than a little bounce is really a crouch: bend the legs and lower the upper body,
             # so the head and body keep their size instead of turning short and fat
             drop = (1 - sy) * self.sole if sy < 1 else 0.0
-            d = min(drop, self._leg_len() * 0.55)
+            d = min(drop, self._leg_len() * 0.3)        # legs bend a little; more would squash the feet away
             self._crouch(d, t, dur, ease)
             rest = drop - d
             p["scaleY"] = max(0.9, 1 - rest / self.sole) if sy < 1 else sy
@@ -156,7 +156,7 @@ class Actor:
     # ------------------------------------------------------------------ crouch
     def crouch_depth(self, sy):
         """how far the shoulders drop for a squash of sy (see all())"""
-        return min((1 - sy) * self.sole, self._leg_len() * 0.55) if sy < 1 else 0.0
+        return min((1 - sy) * self.sole, self._leg_len() * 0.3) if sy < 1 else 0.0
 
     def _leg_len(self, view=None):
         piv = self.mod.PIV.get(view or self.view, {}).get("leg-r")

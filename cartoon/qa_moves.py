@@ -217,6 +217,7 @@ def sheets(outs, prefix, per=3, cols=4, only=None):
                 rm = mask_of(frames[min(len(frames) - 1, int(round(0.3 * FPS)))])     # the rest pose sets one fixed scale per row
                 rys, _ = np.nonzero(rm)
                 rest_h = (rys.max() - rys.min()) if len(rys) else 300
+                rest_cy = (rys.max() + rys.min()) / 2 if len(rys) else 270      # rows stay anchored to the floor, so jumps show as height
                 ts = [rec["t0"] + (rec["t1"] - rec["t0"]) * f for f in (0.25, 0.5, 0.75)] + [rec["t1"] + 0.3]
                 for ci, tt in enumerate(ts):
                     im = Image.open(frames[min(len(frames) - 1, int(round(tt * FPS)))]).convert("RGB")
@@ -225,9 +226,9 @@ def sheets(outs, prefix, per=3, cols=4, only=None):
                     import numpy as np
                     ys, xs = np.nonzero(m)
                     if len(xs):
-                        bh = max(rest_h * 1.35, (ys.max() - ys.min()) * 1.1)     # never zoom in past the rest size
+                        bh = max(rest_h * 1.6, (ys.max() - ys.min()) * 1.1)      # never zoom in past the rest size; room above for jumps
                         bw = bh * CW / CH
-                        cxp, cyp = (xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2
+                        cxp, cyp = (xs.min() + xs.max()) / 2, rest_cy - rest_h * 0.2
                         box = (int(cxp - bw / 2), int(cyp - bh / 2), int(cxp + bw / 2), int(cyp + bh / 2))
                     else:
                         box = (w // 2 - 130, int(h * 0.18), w // 2 + 130, int(h * 0.98))

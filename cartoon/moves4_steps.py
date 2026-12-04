@@ -661,10 +661,16 @@ def dog_chase_tail(a, t, turns=3, dur=0.7):
 
 @move("dog_roll_over")
 def dog_roll_over(a, t, dur=1.0):
+    """lie down on the floor on one side, wriggle with paws in the air, get back up"""
     t = front(a, t)
-    body(a, t, 0.25, "power2.out", scaleY=0.7, scaleX=1.1)
-    a.tw(".flip", {"rotation": 360, "transformOrigin": "50% 55%", "duration": dur, "ease": "power1.inOut"}, t + 0.2)
-    a.tw(".flip", {"rotation": 0}, t + 0.2 + dur + 0.01, "set")
+    body(a, t, 0.2, "power2.out", scaleY=0.9)
+    lift = -round(a.w * 0.28)          # lying on its side, the body is this thick: keep it on top of the floor
+    a.tw(".flip", {"rotation": 90, "y": lift, "transformOrigin": "50% 99%", "duration": 0.3, "ease": "power2.inOut"}, t + 0.15)
+    for i in range(int(dur / 0.2)):
+        a.tw(".flip", {"rotation": 82 if i % 2 == 0 else 96, "y": lift, "transformOrigin": "50% 99%", "duration": 0.2, "ease": "sine.inOut"}, t + 0.45 + i * 0.2)
+        arms(a, t + 0.45 + i * 0.2, 0.2, r=120 if i % 2 == 0 else 60, l=-60 if i % 2 == 0 else -120)
+    a.tw(".flip", {"rotation": 0, "y": 0, "transformOrigin": "50% 99%", "duration": 0.3, "ease": "back.out(1.6)"}, t + 0.45 + dur)
+    rest_arms(a, t + 0.45 + dur, 0.3)
     body(a, t + 0.2 + dur, 0.35, "back.out(2)", scaleY=1, scaleX=1)
     a.mouth("wide", t + 0.2)
     a.mouth("smile", t + 0.6 + dur)

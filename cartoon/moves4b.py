@@ -70,9 +70,10 @@ def jumping_jacks(a, t, n=4, step=0.5):
         hop(a, tt, 46, step)
         arms(a, tt, step / 2, r=130, l=-130, fr=10, fl=-10, ease="power2.out")
         arms(a, tt + step / 2, step / 2, r=0, l=0, fr=0, fl=0, ease="power2.in")
-        for s, sg in (("r", -1), ("l", 1)):        # legs open wide in the air, close on landing
+        for s in "rl":        # legs open wide in the air, close on landing (outward = away from the middle of the body)
             pv = a.mod.PIV[a.view].get(f"leg-{s}", (200, 0))
-            a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": sg * 9, "svgOrigin": f"{pv[0]} {pv[1]}", "duration": step / 2, "ease": "power2.out"}, tt)
+            out = 1 if pv[0] < 200 else -1           # a leg on screen-left opens with a clockwise turn
+            a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": out * 9, "svgOrigin": f"{pv[0]} {pv[1]}", "duration": step / 2, "ease": "power2.out"}, tt)
             a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": 0, "svgOrigin": f"{pv[0]} {pv[1]}", "duration": step / 2, "ease": "power2.in"}, tt + step / 2)
     return t + n * step
 
@@ -83,8 +84,9 @@ def star_jump(a, t):
     body(a, t, 0.18, "power2.out", scaleY=0.82, scaleX=1.08)
     body(a, t + 0.18, 0.34, "power2.out", y=-180, scaleY=1.06, scaleX=0.96)
     arms(a, t + 0.18, 0.24, r=120, l=-120, fr=-4, fl=4, ease="back.out(2)")
-    for s, sg in (("r", -1), ("l", 1)):
-        a.tw(f".vw-{a.view} .p-leg-{s}", {"x": sg * 30, "rotation": sg * 14, "svgOrigin": f"{a.mod.PIV[a.view][f'leg-{s}'][0]} {a.mod.PIV[a.view][f'leg-{s}'][1]}", "duration": 0.24}, t + 0.18)
+    for s in "rl":
+        out = 1 if a.mod.PIV[a.view][f"leg-{s}"][0] < 200 else -1     # legs open outward into a star
+        a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": out * 16, "svgOrigin": f"{a.mod.PIV[a.view][f'leg-{s}'][0]} {a.mod.PIV[a.view][f'leg-{s}'][1]}", "duration": 0.24}, t + 0.18)
         a.tw(f".vw-{a.view} .p-leg-{s}", {"x": 0, "rotation": 0, "svgOrigin": f"{a.mod.PIV[a.view][f'leg-{s}'][0]} {a.mod.PIV[a.view][f'leg-{s}'][1]}", "duration": 0.24}, t + 0.6)
     body(a, t + 0.52, 0.32, "power2.in", y=0, scaleY=1, scaleX=1)
     body(a, t + 0.84, 0.08, scaleY=0.9, scaleX=1.06)
@@ -539,12 +541,11 @@ def knock(a, t, n=3):
 
 
 @move("push")
-def push(a, t, dur=1.4):
-    t = front(a, t)
-    for s in "rl":
-        g = geo(a, s)
-        hands_to(a, t, 0.3, {s: (g["S"][0] + screen(a, s) * rig4.reach(g) * 0.75, g["S"][1] + rig4.reach(g) * 0.1)})   # palms pushing out both sides
-    body(a, t + 0.3, 0.4, rotation=0, scaleY=0.94, skewX=-6)
+def push(a, t, dur=1.4, d=None):
+    """side-on, both arms straight out in front, leaning into it"""
+    t = side_view(a, t, d)
+    arms(a, t, 0.3, r=88, l=-88, fr=0, fl=0, ease="power2.out")
+    body(a, t + 0.3, 0.4, rotation=0, scaleY=0.96, skewX=-8 * a.dir)
     shake(a, t + 0.4, dur - 0.5, 3)
     body(a, t + dur, 0.3, scaleY=1, skewX=0)
     a.mouth("wide", t + 0.3)
@@ -552,7 +553,7 @@ def push(a, t, dur=1.4):
     brows(a, t + dur, 0)
     a.mouth("smile", t + dur)
     rest_arms(a, t + dur, 0.3)
-    return t + dur + 0.3
+    return front(a, t + dur + 0.3)
 
 
 @move("pull_rope")
@@ -642,7 +643,7 @@ def kick_ball(a, t, d=None):
     rest_arms(a, t + 0.7, 0.3)
     a.mouth("wide", t + 0.3)
     a.mouth("smile", t + 1.0)
-    return t + 1.0
+    return front(a, t + 1.0)          # back to facing the camera
 
 
 @move("jump_rope")
@@ -707,7 +708,7 @@ def angry(a, t, dur=1.4):
     brows(a, t + dur, 0)
     a.mouth("smile", t + dur)
     rest_arms(a, t + dur, 0.3)
-    return t + dur + 0.3
+    return front(a, t + dur + 0.3)
 
 
 @move("shy")
@@ -738,7 +739,7 @@ def proud(a, t, dur=1.4):
     eyes_closed(a, t + dur, False)
     a.mouth("smile", t + dur)
     rest_arms(a, t + dur, 0.3)
-    return t + dur + 0.3
+    return front(a, t + dur + 0.3)
 
 
 @move("scared")
@@ -769,7 +770,7 @@ def cold(a, t, dur=1.6):
     eyes_closed(a, t + dur, False)
     a.mouth("smile", t + dur)
     rest_arms(a, t + dur, 0.3)
-    return t + dur + 0.3
+    return front(a, t + dur + 0.3)
 
 
 @move("hot")

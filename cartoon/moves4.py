@@ -41,7 +41,7 @@ def _map_side(v, part):
     """arms seen from the side: raising 'outward' becomes reaching forward, never over the face;
     an arm raised high (over the head) stays high, pointing up and a little forward"""
     if part.startswith("arm"):
-        return -abs(v) if abs(v) > 125 else -min(abs(v), 95)
+        return -abs(v) if abs(v) > 125 else -min(abs(v), 70)     # "out to the side" shows as forward and a little down, clear of the chin
     return -min(abs(v), 30)
 
 
@@ -323,13 +323,18 @@ def wag(a, t, dur=1.2):
 @move("tip_hat")
 def tip_hat(a, t):
     t = front(a, t)
+    """hand up to the top of the head (the brim), lift the hat if there is one, little nod, hand down"""
+    from moves4b import reach
     piv = a.mod.PIV[a.view].get("hat")
+    top = _touch_target(a, "l", "head")[0]
+    reach(a, "l", t, [(0, (top[0], top[1] + 6), 0.3, "power2.out")], hold=0.8, face=True)
     if piv:
-        a.tw(f".vw-{a.view} .p-hat", {"rotation": -14, "y": -40, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": 0.35, "ease": "back.out(2)"}, t)
-        a.tw(f".vw-{a.view} .p-hat", {"rotation": 0, "y": 0, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": 0.4, "ease": "power2.inOut"}, t + 1.0)
-    a.wave(t, 1.4, "l")
-    a.talk(t + 0.2, t + 1.1)
-    return t + 1.4
+        a.tw(f".vw-{a.view} .p-hat", {"rotation": -14, "y": -40, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": 0.3, "ease": "back.out(2)"}, t + 0.3)
+        a.tw(f".vw-{a.view} .p-hat", {"rotation": 0, "y": 0, "svgOrigin": f"{piv[0]} {piv[1]}", "duration": 0.35, "ease": "power2.inOut"}, t + 1.0)
+    a.rot("head", 8, t + 0.35, 0.25)
+    a.rot("head", 0, t + 0.9, 0.25)
+    a.talk(t + 0.3, t + 1.0)
+    return t + 1.5
 
 
 @move("point")
@@ -468,7 +473,7 @@ def _touch_target(a, side, what):
     if what == "cheeks":
         return (c + sg * (c - L["cheek"][0]), L["cheek"][1]), False
     if what == "shoulders":
-        return (g["S"][0] - sg * hr(a) * 0.2, g["S"][1] - hr(a) * 1.1), False
+        return (g["S"][0] - sg * hr(a) * 0.5, g["S"][1] - hr(a) * 0.45), False        # on top of the shoulder, not up by the ear
     if what == "tummy":
         return (c + sg * hr(a) * 1.4, L["tummy"][1]), False
     if what == "hips":
@@ -485,7 +490,7 @@ def _touch_target(a, side, what):
 def touch(a, t, what="nose", hold=0.7, sides="rl", taps=()):
     """both (or one) hands on a body part; real arm when it reaches, stretchy arm when it doesn't"""
     t = front(a, t)
-    if what == "nose" and sides == "rl":
+    if what in ("nose", "mouth") and sides == "rl":      # one hand: two forearms crossed over the face look odd
         sides = "r"
     if what in ("knees", "toes"):        # bend down to reach
         body(a, t, 0.25, "power2.out", scaleY=0.86 if what == "knees" else 0.8, scaleX=1.05)
@@ -700,12 +705,14 @@ def sway(a, t, dur=2.4, beat=0.6):
 
 @move("bow")
 def bow(a, t, dur=1.0):
-    d = a.dir if a.view in ("3q", "side") else 1
-    t = a.turn("3q", d, t) if a.view != "3q" else t
-    body(a, t, 0.35, "power2.out", rotation=14, scaleY=0.96)
-    a.rot("head", 16, t, 0.35)
+    """a polite bow: hand on the tummy, a little dip and a big head nod (no sideways tipping)"""
+    t = front(a, t)
+    body(a, t, 0.35, "power2.out", scaleY=0.95, y=10)
+    a.rot("head", 18, t, 0.35)
+    eyes_closed(a, t + 0.2)
+    eyes_closed(a, t + dur, False)
     hands_to(a, t, 0.35, {"r": _touch_target(a, "r", "tummy")[0]})
-    body(a, t + dur, 0.35, rotation=0, scaleY=1)
+    body(a, t + dur, 0.35, rotation=0, scaleY=1, y=0)
     a.rot("head", 0, t + dur, 0.35)
     rest_arms(a, t + dur, 0.35)
     return t + dur + 0.4
