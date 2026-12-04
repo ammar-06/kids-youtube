@@ -128,6 +128,8 @@ def far_pines(k, y, cols, n_rows=2, h=(90, 150), snowtips=None, x0=-40, x1=1960)
 
 def far_blobs(k, y, cols, r=(40, 75), step=1.15):
     """row of round tree tops (several colours mixed) along a horizon"""
+    if k.weather == "snow":
+        cols = [mix(c, "#e4ecf6", 0.8) for c in cols]
     out = ""
     x = -60
     i = 0
@@ -334,6 +336,9 @@ def leaf_litter(k, n, y0, y1, cols, avoid=(560, 1360)):
 
 def falling(k, n, cols, kind="leaf", layer="front", xr=(0, 1920), speed=(6, 9), size=1.0):
     """leaves / petals drifting down across the frame, already mid-air when the shot starts"""
+    if k.night:         # fewer and lighter at night, or the night tint turns them into dark flapping shapes
+        n = max(3, int(n * 0.5))
+        cols = [mix(c, "#ffffff", 0.4) for c in cols]
     for i in range(n):
         a, b, c = k.id("fa"), k.id("fb"), k.id("fc")
         x = k.rnd.uniform(*xr)
@@ -973,16 +978,20 @@ def snake(k, x, y, s=1.0):
 
 
 def eyes_in_bush(k, pts):
+    """at night a little monkey peeks out of the bush, ducks down, peeks again (friendly, never glowing eyes)"""
     if not k.night:
         return
     for (x, y) in pts:
         eid = k.id("ey")
-        A(k, "lights", f'<g id="{eid}"><ellipse cx="{x - 12}" cy="{y}" rx="7" ry="9" fill="#fff38a"/><ellipse cx="{x + 12}" cy="{y}" rx="7" ry="9" fill="#fff38a"/>'
-                       f'<circle cx="{x - 11}" cy="{y + 1}" r="3.5" fill="#1a1a2a"/><circle cx="{x + 13}" cy="{y + 1}" r="3.5" fill="#1a1a2a"/></g>')
+        A(k, "props", f'<g id="{eid}"><circle cx="{x - 24}" cy="{y - 6}" r="10" fill="#8a5a34"/><circle cx="{x + 24}" cy="{y - 6}" r="10" fill="#8a5a34"/>'
+                      f'<circle cx="{x}" cy="{y}" r="24" fill="#8a5a34"/><ellipse cx="{x}" cy="{y + 6}" rx="17" ry="14" fill="#f0cfa4"/>'
+                      f'<circle cx="{x - 7}" cy="{y - 2}" r="4" fill="#2a1a12"/><circle cx="{x + 7}" cy="{y - 2}" r="4" fill="#2a1a12"/>'
+                      f'<circle cx="{x - 6}" cy="{y - 3.5}" r="1.4" fill="#fff"/><circle cx="{x + 8}" cy="{y - 3.5}" r="1.4" fill="#fff"/>'
+                      f'<path d="M{x - 6} {y + 9} Q{x} {y + 14} {x + 6} {y + 9}" fill="none" stroke="#6a3a22" stroke-width="2.5" stroke-linecap="round"/></g>')
 
-        def blink(st, t, eid=eid):
-            st.tw(f"#{eid}", {"scaleY": 0.1, "transformOrigin": "50% 50%", "duration": 0.08, "yoyo": True, "repeat": 1}, t)
-        every(k, 2.4 + k.rnd.uniform(0, 1), k.rnd.uniform(0.2, 1.5), blink)
+        def peek(st, t, eid=eid):
+            st.tw(f"#{eid}", {"y": 30, "duration": 0.25, "ease": "power2.in", "yoyo": True, "repeat": 1, "repeatDelay": 0.6}, t)
+        every(k, 3.0 + k.rnd.uniform(0, 1), k.rnd.uniform(0.4, 1.8), peek)
 
 
 @bgkit.theme("jungle", weathers=("clear", "cloudy", "windy", "rain"), arrangements=2)

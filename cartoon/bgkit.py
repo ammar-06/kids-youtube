@@ -21,12 +21,23 @@ import json
 import math
 import os
 import random
+import re
 import zlib
 
 try:
     SUN_SPOTS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sun_spots.json")))
 except (OSError, ValueError):
     SUN_SPOTS = {}
+_GLOW = re.compile(r'<(?:circle|ellipse)[^>]*/>')
+
+
+def _big_faint(tag):
+    """a halo: a big circle / ellipse drawn see-through (lamp glow, window glow)"""
+    r = re.search(r'(?:r|rx)="([\d.]+)"', tag)
+    o = re.search(r'opacity="([\d.]+)"', tag)
+    return bool(r and o and float(r.group(1)) >= 40 and float(o.group(1)) <= 0.4 and "filter=" not in tag)
+
+
 S = '<svg width="1920" height="1080" viewBox="0 0 1920 1080" style="position:absolute;left:0;top:0;overflow:visible">'
 TIMES = ("morning", "day", "sunset", "night")
 WEATHERS = ("clear", "cloudy", "windy", "rain", "snow")
@@ -175,7 +186,11 @@ class Ctx:
             fx += (f'<filter id="{p}ftint"><feColorMatrix type="matrix" values="{mult[0]:.3f} 0 0 0 0 0 {mult[1]:.3f} 0 0 0 '
                    f'0 0 {mult[2]:.3f} 0 0 0 0 0 1 0"/></filter>')
             front = f'<g filter="url(#{p}ftint)">{front}</g>'
-        back = f'{S}<defs>{"".join(self.defs)}{fx}</defs>' + scene + over + "".join(self.L["lights"]) + '</svg>'
+        lights = "".join(self.L["lights"])
+        if lights:
+            fx += f'<filter id="{p}glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="16"/></filter>'
+            lights = _GLOW.sub(lambda m: m.group(0)[:-2] + f' filter="url(#{p}glow)"/>' if _big_faint(m.group(0)) else m.group(0), lights)
+        back = f'{S}<defs>{"".join(self.defs)}{fx}</defs>' + scene + over + lights + '</svg>'
         front = f'{S}<defs>{fx}</defs>{front}</svg>' if front else f'{S}</svg>'
         return back, front
 
@@ -194,11 +209,15 @@ class Ctx:
 
         def at(time, x0, y0):
             if getattr(self, "sun_x", None) is not None:
-                return self.X(self.sun_x), y0
-            if time in spot:
-                return self.X(spot[time][0]), spot[time][1]
-            return self.X(x0), y0
+                lx, y = self.sun_x, y0
+            elif time in spot:
+                lx, y = spot[time][0], spot[time][1]
+            else:
+                lx, y = x0, y0
+            self.orb_lx = lx                       # layout x of the sun / moon, for reflections on water
+            return self.X(lx), y
         orb = None
+        self.orb_lx = None
         self._orb_i = None
         if self.night:
             if self.weather != "rain":             # rain clouds hide the moon and stars

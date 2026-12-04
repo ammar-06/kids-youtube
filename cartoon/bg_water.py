@@ -102,11 +102,7 @@ LAKE = {"morning": ("#9ad8e0", "#5ab8cc", "#3a98b4"), "day": ("#7ed0e4", "#44acd
 
 def reflect_x(k):
     """x (un-mirrored layout) of the sun / moon the kit draws, or None"""
-    if k.night:
-        return 1560
-    if k.weather not in ("clear", "windy"):
-        return None
-    return {"morning": 320, "sunset": 1500, "day": 1640}[k.time]
+    return getattr(k, "orb_lx", None)          # set by k.sky(): wherever the sun / moon actually is (None in rain / cloud)
 
 
 def sea(k, y, y2=1080, layer="far", pal=SEA, rows=5, glint=True, rdepth=None):
@@ -149,7 +145,7 @@ def sea(k, y, y2=1080, layer="far", pal=SEA, rows=5, glint=True, rdepth=None):
             pid = k.id("rf")
             ids.append(pid)
             pills += f'<rect id="{pid}" x="{rx - w / 2:.0f}" y="{yy:.0f}" width="{w:.0f}" height="{6 + 5 * f:.0f}" rx="5" fill="{col}" opacity="{0.75 - 0.35 * f:.2f}"/>'
-        put(k, "lights" if k.night else layer, f'<g opacity="{0.55 if k.night else 0.9}">{pills}</g>')
+        put(k, layer, f'<g opacity="{0.8 if k.night else 0.9}">{pills}</g>')     # on the water, behind boats and props
 
         def shimmer(st, t0, t1):
             for i, pid in enumerate(ids):
@@ -1406,7 +1402,7 @@ def snowy_village(k):
         put(k, "props", snowman(k, 460, 1000, 0.6))
         put(k, "props", sled(1500, 1030, 0.8))
         put(k, "props", robin(k, 1600, 1050, 0.7) + robin(k, 1420, 1060, 0.55))
-        put(k, "props", lamp(k, 1480, 960, 0.95, "#2a3a5a"))
+        put(k, "props", lamp(k, 1250, 965, 0.95, "#2a3a5a"))     # beside the sled, not planted in it
 
 
 # ============================================================================================ UNDERWATER
@@ -2061,7 +2057,7 @@ def pool(k):
         put(k, "props", umbrella(k, 250, 1000, 0.9, ("#4ac0e8", "#ffffff")) + lounger(170, 1020, 0.9) + lounger(400, 1060, 0.8, "#ff8a8a", "#ffd23a"))
         put(k, "props", potted_palm(k, 1820, 1020, 1.0))
         put(k, "props", '<g transform="translate(1620 1030)"><rect x="-70" y="-24" width="140" height="24" rx="8" fill="#ff8a8a"/><rect x="-64" y="-46" width="128" height="22" rx="8" fill="#4ac0e8"/><rect x="-58" y="-66" width="116" height="20" rx="8" fill="#ffd23a"/></g>')
-        string_lights(k, -40, 1960, 90, 70, 18)
+        string_lights(k, 380, 1600, 430, 60, 14)      # from the pool house to the palms, below the sky
     else:
         k.far_hills(640, ["#a8dc80", "#94cc6c"], 1)
         put(k, "far", '<rect x="-20" y="620" width="1960" height="50" fill="#ffffff"/>' + "".join(f'<rect x="{x}" y="590" width="16" height="80" rx="4" fill="#ffffff"/>' for x in range(0, 1920, 60)))
@@ -2073,7 +2069,7 @@ def pool(k):
         put(k, "mid", fountain(k, 1820, 700, 0.9))
         put(k, "mid", flamingo_float(k, 1120, 760, 0.6) + float_ring(k, 700, 772, 0.7, "#ffd23a") + rubber_duck(k, 1480, 760, 0.4))
         put(k, "ground", deck(k, 822, "#d8eef8", "#b8d8ea"))
-        put(k, "props", lounger(1600, 1020, 0.9, "#ffd23a", "#4ac0e8") + umbrella(k, 1720, 1000, 0.9, ("#ff8a3a", "#ffffff")) + potted_palm(k, 1880, 1060, 0.9))
+        put(k, "props", lounger(1600, 1020, 0.9, "#ffd23a", "#4ac0e8") + umbrella(k, 1720, 1066, 0.72, ("#ff8a3a", "#ffffff")) + potted_palm(k, 1880, 1060, 0.9))
         put(k, "props", '<g transform="translate(420 1030)"><path d="M-80 0 L80 0 L70 -20 L-70 -20z" fill="#ff8ac0"/><path d="M-70 -20 Q-40 -50 0 -46 Q40 -50 70 -20z" fill="#ffb0d8"/></g>')
         if k.night:
             put(k, "props", lamp(k, 300, 1000, 0.9, "#3a4a6a") + lamp(k, 1460, 1000, 0.9, "#3a4a6a"))
@@ -2194,7 +2190,7 @@ def fishing_rod(k, x, y, bx, by, s=1.0):
 
 
 def campfire(k, x, y, s=1.0):
-    lit = k.night or k.time == "sunset"
+    lit = (k.night or k.time == "sunset") and k.weather != "rain"     # no blazing fire in the rain
     stones = "".join(f'<ellipse cx="{70 * math.cos(a):.0f}" cy="{16 * math.sin(a):.0f}" rx="20" ry="13" fill="{"#9a96a8" if i % 2 else "#86829a"}"/>' for i, a in enumerate([j * 0.7 for j in range(9)]))
     logs = '<rect x="-56" y="-22" width="112" height="22" rx="11" fill="#8a5a34" transform="rotate(14)"/><rect x="-56" y="-22" width="112" height="22" rx="11" fill="#7a4a2a" transform="rotate(-14)"/>'
     svg = f'<g transform="translate({x:.0f} {y:.0f}) scale({s:.2f})">{stones}{logs}</g>'

@@ -16,10 +16,11 @@ SC = 0.2
 ORB = {"morning": (320, 260, 90), "day": (1640, 150, 84), "sunset": (1500, 260, 110), "night": (1560, 170, 64)}
 
 
-def scene_svg(name, arr):
+def scene_svg(name, arr, t):
     import bgkit
     th = bgkit.THEMES[name]
-    t = "day" if "day" in th["times"] else th["times"][0]
+    if t not in th["times"]:
+        return None
     w = "clear" if "clear" in th["weathers"] else th["weathers"][0]
     k = bgkit.Ctx("ss_", t, w, arr * 2, 1, th["kind"])
     k.name = name
@@ -27,7 +28,7 @@ def scene_svg(name, arr):
     th["fn"](k)
     if not k.L["sky"]:
         return None
-    body = "".join("".join(k.L[n]) for n in ("far", "mid", "ground", "props", "front"))
+    body = "".join("".join(k.L[n]) for n in ("far", "mid", "ground", "props", "lights", "front"))
     return f'{bgkit.S}<defs>{"".join(k.defs)}</defs>{body}</svg>'
 
 
@@ -52,6 +53,8 @@ def best(alpha, time):
             cands.append((c, x, y))
     ok = [c for c in cands if c[0] < 0.02]
     pool = ok or sorted(cands)[:5]
+    if not ok and pool[0][0] > 0.5:          # sky hidden everywhere (under the sea): keep the usual place
+        return [x0, y0, round(pool[0][0], 3)]
     c, x, y = min(pool, key=lambda q: abs(q[1] - x0) / 400 + abs(q[2] - y0) / 150 + q[0] * 20)
     return [x, y, round(c, 3)]
 
@@ -67,15 +70,20 @@ def main():
         pg = b.new_page(viewport={"width": int(1920 * SC), "height": int(1080 * SC)})
         for name, th in bgkit.THEMES.items():
             for arr in range(th["arrangements"]):
-                svg = scene_svg(name, arr)
-                if svg is None:
+                row = {}
+                for t in ORB:
+                    svg = scene_svg(name, arr, t)
+                    if svg is None:
+                        continue
+                    svg = svg.replace('style="position:absolute;left:0;top:0;overflow:visible"', f'style="position:absolute;left:0;top:0" width="{1920 * SC:.0f}" height="{1080 * SC:.0f}"', 1)
+                    svg = svg.replace('width="1920" height="1080" viewBox', 'viewBox', 1)
+                    pg.set_content(f'<html><body style="margin:0;background:transparent">{svg}</body></html>')
+                    png = pg.screenshot(omit_background=True)
+                    alpha = np.asarray(Image.open(io.BytesIO(png)).convert("RGBA"))[..., 3]
+                    row[t] = best(alpha, t)
+                if not row:
                     continue
-                svg = svg.replace('style="position:absolute;left:0;top:0;overflow:visible"', f'style="position:absolute;left:0;top:0" width="{1920 * SC:.0f}" height="{1080 * SC:.0f}"', 1)
-                svg = svg.replace('width="1920" height="1080" viewBox', 'viewBox', 1)
-                pg.set_content(f'<html><body style="margin:0;background:transparent">{svg}</body></html>')
-                png = pg.screenshot(omit_background=True)
-                alpha = np.asarray(Image.open(io.BytesIO(png)).convert("RGBA"))[..., 3]
-                table[f"{name}/{arr}"] = {t: best(alpha, t) for t in ORB}
+                table[f"{name}/{arr}"] = row
                 moved = {t: v[:2] for t, v in table[f"{name}/{arr}"].items() if v[:2] != list(ORB[t][:2])}
                 print(f"{name}/{arr}", moved or "default ok", flush=True)
         b.close()
