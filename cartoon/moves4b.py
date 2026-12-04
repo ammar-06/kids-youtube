@@ -70,9 +70,10 @@ def jumping_jacks(a, t, n=4, step=0.5):
         hop(a, tt, 46, step)
         arms(a, tt, step / 2, r=130, l=-130, fr=10, fl=-10, ease="power2.out")
         arms(a, tt + step / 2, step / 2, r=0, l=0, fr=0, fl=0, ease="power2.in")
-        for s, sg in (("r", -1), ("l", 1)):
-            a.tw(f".vw-{a.view} .p-leg-{s}", {"x": sg * 16, "duration": step / 2, "ease": "power2.out"}, tt)
-            a.tw(f".vw-{a.view} .p-leg-{s}", {"x": 0, "duration": step / 2, "ease": "power2.in"}, tt + step / 2)
+        for s, sg in (("r", -1), ("l", 1)):        # legs open wide in the air, close on landing
+            pv = a.mod.PIV[a.view].get(f"leg-{s}", (200, 0))
+            a.tw(f".vw-{a.view} .p-leg-{s}", {"x": sg * 18, "rotation": sg * 12, "svgOrigin": f"{pv[0]} {pv[1]}", "duration": step / 2, "ease": "power2.out"}, tt)
+            a.tw(f".vw-{a.view} .p-leg-{s}", {"x": 0, "rotation": 0, "svgOrigin": f"{pv[0]} {pv[1]}", "duration": step / 2, "ease": "power2.in"}, tt + step / 2)
     return t + n * step
 
 
@@ -140,7 +141,7 @@ def punch(a, t, n=4, step=0.32):
         s = "r" if i % 2 == 0 else "l"
         g = geo(a, s)
         tt = t + 0.2 + i * step
-        hands_to(a, tt, step * 0.35, {s: (cx(a) + screen(a, s) * hr(a) * 0.2, g["S"][1] + rig4.reach(g) * 0.12)}, "power3.out")
+        hands_to(a, tt, step * 0.35, {s: (g["S"][0] + screen(a, s) * rig4.reach(g) * 0.92, g["S"][1] + rig4.reach(g) * 0.05)}, "power3.out")   # punch out to the side so it reads from the front
         hands_to(a, tt + step * 0.45, step * 0.5, {s: chest(a, s, -4)})
         body(a, tt, step * 0.35, skewX=5 * screen(a, s))
     body(a, t + 0.2 + n * step, 0.2, skewX=0)
@@ -347,10 +348,10 @@ def tree_sway(a, t, n=4, step=0.8):
 def rocket(a, t):
     """crouch, count down, blast off straight up"""
     t = front(a, t)
-    body(a, t, 0.4, "power2.out", scaleY=0.78, scaleX=1.08)
-    hands_to(a, t, 0.3, {s: (cx(a) + screen(a, s) * hr(a) * 0.6, geo(a, s)["S"][1] - hr(a) * 0.6) for s in "rl"})
+    body(a, t, 0.4, "power2.out", scaleY=0.88, scaleX=1.04)
+    arms(a, t, 0.3, r=160, l=-160, fr=12, fl=-12)          # hands together above the head: the nose cone
     shake(a, t + 0.4, 0.6, 3)
-    body(a, t + 1.0, 0.35, "power3.out", y=-260, scaleY=1.1, scaleX=0.92)
+    body(a, t + 1.0, 0.35, "power3.out", y=-260, scaleY=1.05, scaleX=0.97)
     body(a, t + 1.35, 0.4, "power2.in", y=0, scaleY=1, scaleX=1)
     body(a, t + 1.75, 0.08, scaleY=0.9, scaleX=1.06)
     body(a, t + 1.83, 0.25, "back.out(3)", scaleY=1, scaleX=1)
@@ -542,7 +543,7 @@ def push(a, t, dur=1.4):
     t = front(a, t)
     for s in "rl":
         g = geo(a, s)
-        hands_to(a, t, 0.3, {s: (cx(a) + screen(a, s) * hr(a) * 1.2, g["S"][1] + rig4.reach(g) * 0.15)})
+        hands_to(a, t, 0.3, {s: (g["S"][0] + screen(a, s) * rig4.reach(g) * 0.75, g["S"][1] + rig4.reach(g) * 0.1)})   # palms pushing out both sides
     body(a, t + 0.3, 0.4, rotation=0, scaleY=0.94, skewX=-6)
     shake(a, t + 0.4, dur - 0.5, 3)
     body(a, t + dur, 0.3, scaleY=1, skewX=0)
@@ -961,7 +962,7 @@ def look_far(a, t, dur=1.6):
     """hand over the eyes like a visor, looking left then right"""
     t = front(a, t)
     hx, hy, hrx, hry = land(a)["head"]
-    reach(a, "r", t, [(0, (cx(a) + screen(a, "r") * hrx * 0.1, land(a)["eyes"] - hry * 0.3), 0.25, "power2.out")], hold=dur, face=True)
+    reach(a, "r", t, [(0, (cx(a) + screen(a, "r") * hrx * 0.3, land(a)["eyes"] - hry * 0.5), 0.25, "power2.out")], hold=dur, face=True)   # visor above the brows
     pupils(a, t + 0.25, -9, -3, 0.3)
     a.rot("head", 6, t + 0.25, 0.4)
     pupils(a, t + 0.25 + dur / 2, 9, -3, 0.4)
@@ -1174,10 +1175,10 @@ def sprinkler(a, t, n=6, step=0.2):
 @move("jazz_hands")
 def jazz_hands(a, t, dur=1.2):
     t = front(a, t)
-    arms(a, t, 0.2, r=70, l=-70, fr=-80, fl=80, ease="back.out(2)")
+    arms(a, t, 0.2, r=70, l=-70, fr=80, fl=-80, ease="back.out(2)")       # forearms up, hands spread beside the face
     for i in range(int(dur / 0.1)):
         k = 6 if i % 2 == 0 else -6
-        arms(a, t + 0.2 + i * 0.1, 0.1, fr=-80 + k, fl=80 - k)
+        arms(a, t + 0.2 + i * 0.1, 0.1, fr=80 + k, fl=-80 - k)
     a.mouth("wide", t)
     hop(a, t, 30, 0.4)
     rest_arms(a, t + 0.2 + dur, 0.25)

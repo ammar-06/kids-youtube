@@ -110,13 +110,13 @@ def parents_shh(a, t):
 def spider_climb(a, t, n=4, step=0.45):
     """itsy bitsy spider: fingers walk up (hands alternate climbing)"""
     t = front(a, t)
-    top = S(a, "r")[1] - R(a, "r") * 0.35
-    bot = S(a, "r")[1] + R(a, "r") * 0.45
+    top = S(a, "r")[1] - R(a, "r") * 0.05      # fingers climb from the tummy to the chin, in front of the chest
+    bot = S(a, "r")[1] + R(a, "r") * 0.5
     for i in range(n):
         f = i / max(1, n - 1)
         y = bot + (top - bot) * f
         s, o = ("r", "l") if i % 2 == 0 else ("l", "r")
-        hands_to(a, t + i * step, step, {s: (cx(a) + screen(a, s) * hr(a) * 0.6, y - 20), o: (cx(a) + screen(a, o) * hr(a) * 0.6, y + 14)})
+        hands_to(a, t + i * step, step, {s: (cx(a) + screen(a, s) * hr(a) * 1.0, y - 20), o: (cx(a) + screen(a, o) * hr(a) * 1.0, y + 14)})
     pupils(a, t, 0, -6, 0.4)
     rest_arms(a, t + n * step, 0.3)
     pupils(a, t + n * step, 0, 0)
@@ -309,7 +309,7 @@ def five_little_ducks(a, t, n=5, step=0.35):
 @move("hands_up_high")
 def hands_up_high(a, t, hold=0.8):
     t = front(a, t)
-    arms(a, t, 0.25, r=125, l=-125, fr=-6, fl=6, ease="back.out(2)")
+    arms(a, t, 0.25, r=150, l=-150, fr=10, fl=-10, ease="back.out(2)")
     body(a, t, 0.25, scaleY=1.05)
     rest_arms(a, t + 0.25 + hold, 0.3)
     body(a, t + 0.25 + hold, 0.3, scaleY=1)

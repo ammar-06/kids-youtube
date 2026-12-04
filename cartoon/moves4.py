@@ -38,8 +38,11 @@ def _map(a, v, view=None):
 
 
 def _map_side(v, part):
-    """arms seen from the side: raising 'outward' becomes reaching forward, never over the face"""
-    return -min(abs(v), 95) if part.startswith("arm") else -min(abs(v), 30)
+    """arms seen from the side: raising 'outward' becomes reaching forward, never over the face;
+    an arm raised high (over the head) stays high, pointing up and a little forward"""
+    if part.startswith("arm"):
+        return -abs(v) if abs(v) > 125 else -min(abs(v), 95)
+    return -min(abs(v), 30)
 
 
 def arms(a, t, dur, r=None, l=None, fr=None, fl=None, ease="sine.inOut", views=None):
@@ -302,7 +305,19 @@ def look_around(a, t, dur=1.6):
 
 @move("wag")
 def wag(a, t, dur=1.2):
-    return a.wag(t, t + dur)
+    if "tail" in a.mod.PIV.get("3q", {}):
+        if a.view in ("front", "back"):          # the tail can't be seen from the front: turn a little to show it
+            t = a.turn("3q", a.dir or 1, t)
+            end = a.wag(t, t + dur)
+            return front(a, end)
+        return a.wag(t, t + dur)
+    t = front(a, t)                              # people have no tail: a happy hip wiggle instead
+    for i in range(int(dur / 0.2)):
+        body(a, t + i * 0.2, 0.2, skewX=7 if i % 2 == 0 else -7)
+    a.mouth("wide", t)
+    body(a, t + dur, 0.2, skewX=0)
+    a.mouth("smile", t + dur + 0.2)
+    return t + dur + 0.2
 
 
 @move("tip_hat")
@@ -320,6 +335,8 @@ def tip_hat(a, t):
 @move("point")
 def point(a, t, side="l", ang=-30, hold=1.0, dur=0.28):
     """straight arm towards screen angle ang (0 = right, -90 = up)"""
+    if a.view in ("side", "back"):        # from behind or in profile the arm would cross the neck / chin
+        t = front(a, t)
     g = geo(a, side)
     (sx, sy), L = g["S"], rig4.reach(g)
     r = math.radians(ang)
@@ -332,6 +349,8 @@ def point(a, t, side="l", ang=-30, hold=1.0, dur=0.28):
 @move("rubber_point")
 def rubber_point(a, t, side="l", ang=-20, hold=1.0, reach=1.7):
     """stretchy cartoon arm shoots out and points"""
+    if a.view in ("side", "back"):
+        t = front(a, t)
     g = geo(a, side)
     (sx, sy), L = g["S"], rig4.reach(g) * reach
     r = math.radians(ang)
@@ -358,7 +377,7 @@ def _high_clap(a, c):
     """stretchy arms shoot up and clap over the head exactly at time c"""
     L = rig4.land(a.mod, a.view)
     hx, hy, hrx, hry = L["head"]
-    top = hy - hry - hr(a) * 1.2
+    top = hy - hry - hr(a) * 2.6           # clearly above the head, not resting on it
     hop(a, c - 0.24, 60, 0.56)
     for s in "rl":
         sg = screen(a, s)
@@ -453,7 +472,7 @@ def _touch_target(a, side, what):
     if what == "tummy":
         return (c + sg * hr(a) * 1.4, L["tummy"][1]), False
     if what == "hips":
-        return (c + sg * abs(g["S"][0] - c) * 0.78, g["S"][1] + rig4.reach(g) * 0.6), False
+        return (c + sg * abs(g["S"][0] - c) * 1.02, g["S"][1] + rig4.reach(g) * 0.66), False
     leg = a.mod.PIV[a.view].get(f"leg-{side}", (c + sg * 40, 0))[0]
     if what == "knees":
         return (leg, L["knee"]), False
@@ -478,8 +497,11 @@ def touch(a, t, what="nose", hold=0.7, sides="rl", taps=()):
     if what == "eyes":
         eyes_closed(a, t + 0.2)
         eyes_closed(a, t + 0.25 + hold, False)
+    dcr = a.crouch_depth(0.86 if what == "knees" else 0.8) if what in ("knees", "toes") else 0.0
     for side in sides:
         (tx, ty), around = _touch_target(a, side, what)
+        if dcr:     # arms ride down with the crouch; toes stay on the floor, knees drop with the bent legs
+            ty += (a.sole - ty) * dcr / a._leg_len() - dcr if what == "knees" else -dcr
         on_face = what in ("nose", "mouth", "chin", "eyes", "cheeks", "ears", "head")   # real arms are drawn under the head
         if not on_face and rig4.can_reach(a.mod, a.view, side, tx, ty):
             hands_to(a, t, 0.24, {side: (tx, ty)}, "power2.out")
@@ -875,7 +897,7 @@ def high_ten(a, t):
 def stretch(a, t, dur=1.4):
     t = front(a, t)
     body(a, t, 0.5, scaleY=1.08, scaleX=0.96)
-    arms(a, t, 0.5, r=122, l=-122, fr=30, fl=-30)
+    arms(a, t, 0.5, r=150, l=-150, fr=15, fl=-15)        # all the way up, hands above the head
     a.rot("head", -8, t + 0.5, 0.4)
     eyes_closed(a, t + 0.4)
     body(a, t + dur, 0.4, "back.out(2)", scaleY=1, scaleX=1)

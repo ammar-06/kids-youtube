@@ -96,10 +96,11 @@ def bunny_nose(a, t, dur=1.2):
 @move("snake_slither")
 def snake_slither(a, t, n=6):
     t = front(a, t)
-    both(a, t, 0.3, lambda s: mid_pt(a, s, 0.6, -0.1))
+    both(a, t, 0.3, lambda s: mid_pt(a, s, 0.8, 0.38))     # palms together in front of the chest, the snake's head
     for i in range(n):
         k = 1 if i % 2 == 0 else -1
         body(a, t + 0.3 + i * 0.3, 0.3, skewX=10 * k, x=12 * k)
+        both(a, t + 0.3 + i * 0.3, 0.3, lambda s, k=k: (mid_pt(a, s, 0.8, 0.38)[0] + 18 * k, mid_pt(a, s, 0.8, 0.38)[1]))
     a.mouth("o", t)
     return ends(a, t + 0.3 + n * 0.3)
 
@@ -107,7 +108,7 @@ def snake_slither(a, t, n=6):
 @move("fish_swim")
 def fish_swim(a, t, dur=1.6):
     t = front(a, t)
-    both(a, t, 0.25, lambda s: (cx(a) + screen(a, s) * hr(a) * 0.6, land(a)["mouth"][1] + 30))
+    both(a, t, 0.25, lambda s: mid_pt(a, s, 0.8, 0.36))     # hands together in front of the chest, the fish's tail
     a.mouth("o", t + 0.2)
     for i in range(int(dur / 0.3)):
         a.mouth("o" if i % 2 == 0 else "smile", t + 0.25 + i * 0.3)

@@ -11,8 +11,78 @@ Hyperframes can seek any frame.
 DOM:  #id (world x / y)  >  .flip (scaleX +-1 = facing)  >  svg  >  .p-all (bob, squash, lean)  >  .vw-<view> ...
 """
 import math
+import re
 
 ORDER = ["front", "3q", "side", "back"]
+_TAG = re.compile(r'<(/?)([a-zA-Z]+)\b[^>]*?(/?)>')
+
+
+def _top_elements(body):
+    """(start, end, class) of each top-level element in an svg fragment"""
+    out, depth, start = [], 0, None
+    for m in _TAG.finditer(body):
+        close, selfclose = m.group(1), m.group(3)
+        if close:
+            depth -= 1
+            if depth == 0:
+                out.append((start, m.end()))
+        elif selfclose:
+            if depth == 0:
+                out.append((m.start(), m.end()))
+        else:
+            if depth == 0:
+                start = m.start()
+            depth += 1
+    res = []
+    for a_, b_ in out:
+        c = re.match(r'<[a-zA-Z]+\b[^>]*?class="([^"]*)"', body[a_:b_])
+        res.append((a_, b_, c.group(1) if c else ""))
+    return res
+
+
+def wrap_upper(svg):
+    """in every view, wrap each run of non-leg parts (body, arms, head, tail...) in <g class="p-up">, so a crouch can
+    lower them in one tween without fighting the parts' own rotations"""
+    out, pos = [], 0
+    for m in re.finditer(r'<g class="vw vw-[a-z0-9]+"[^>]*>', svg):
+        inner_start = m.end()
+        # find the matching close of this view group
+        depth, k = 1, inner_start
+        for t in _TAG.finditer(svg, inner_start):
+            if t.group(1):
+                depth -= 1
+            elif not t.group(3):
+                depth += 1
+            if depth == 0:
+                k = t.start()
+                break
+        body = svg[inner_start:k]
+        els = _top_elements(body)
+        pre = ""
+        if len(els) == 1 and els[0][2] == "" and body[els[0][0]:].startswith("<g"):     # a plain wrapper (Grandpa's translate)
+            a_, b_, _ = els[0]
+            open_end = body.index(">", a_) + 1
+            pre, post = body[:open_end], body[b_ - 4:]
+            body = body[open_end:b_ - 4]
+            els = _top_elements(body)
+        else:
+            post = ""
+        new, last, run = [], 0, []
+        for a_, b_, c in els:
+            is_leg = c.startswith("p-leg") or "p-shadow" in c
+            if is_leg:
+                if run:
+                    new.append('<g class="p-up">' + body[run[0]:run[1]] + '</g>')
+                    run = []
+                new.append(body[a_:b_])
+            else:
+                run = [run[0] if run else a_, b_]
+        if run:
+            new.append('<g class="p-up">' + body[run[0]:run[1]] + '</g>')
+        out.append(svg[pos:inner_start] + pre + "".join(new) + post)
+        pos = k
+    out.append(svg[pos:])
+    return "".join(out)
 
 
 class Actor:
@@ -30,7 +100,7 @@ class Actor:
     # ------------------------------------------------------------------ plumbing
     def html(self):
         import rig4
-        svg = self.mod.svg()
+        svg = wrap_upper(self.mod.svg())
         assert svg.endswith("</g></svg>")
         svg = svg[:-len("</g></svg>")] + rig4.rubber_svg(self.mod) + "</g></svg>"
         return (f'<div class="actor" id="{self.id}" style="position:absolute;left:{self.x - self.w / 2:.1f}px;top:{self.ground - self.h * self.sole / self.vbh:.1f}px;'
@@ -59,10 +129,48 @@ class Actor:
     def all(self, props, t, dur=None, ease="sine.inOut"):
         """bob / squash / lean of the whole figure about the feet (viewBox units)"""
         p = dict(props, svgOrigin=f"200 {self.sole}", smoothOrigin=False)
+        sy = p.get("scaleY")
+        if isinstance(sy, (int, float)):
+            # a squash lower than a little bounce is really a crouch: bend the legs and lower the upper body,
+            # so the head and body keep their size instead of turning short and fat
+            drop = (1 - sy) * self.sole if sy < 1 else 0.0
+            d = min(drop, self._leg_len() * 0.55)
+            self._crouch(d, t, dur, ease)
+            rest = drop - d
+            p["scaleY"] = max(0.9, 1 - rest / self.sole) if sy < 1 else sy
+            if sy < 1 and isinstance(p.get("scaleX"), (int, float)):
+                p["scaleX"] = min(p["scaleX"], 1 + (1 - p["scaleY"]) * 0.5)
+        r = p.get("rotation")
+        if isinstance(r, (int, float)) and "skewX" not in p:
+            # a lean about the soles: small angles become a slant so both feet stay flat on the floor
+            if abs(r) <= 20:
+                p["rotation"], p["skewX"] = 0, -r
+            else:
+                p["skewX"] = 0
         if dur is None:
             self.tw(".p-all", p, t, "set")
         else:
             self.tw(".p-all", dict(p, duration=dur, ease=ease), t)
+
+    # ------------------------------------------------------------------ crouch
+    def crouch_depth(self, sy):
+        """how far the shoulders drop for a squash of sy (see all())"""
+        return min((1 - sy) * self.sole, self._leg_len() * 0.55) if sy < 1 else 0.0
+
+    def _leg_len(self, view=None):
+        piv = self.mod.PIV.get(view or self.view, {}).get("leg-r")
+        return max(40.0, self.sole - piv[1]) if piv else self.sole * 0.25
+
+    def _crouch(self, d, t, dur=None, ease="sine.inOut"):
+        v = self.view
+        L = self._leg_len(v)
+        kind = "set" if dur is None else "to"
+        extra = {} if dur is None else {"duration": dur, "ease": ease}
+        for sel in (f".vw-{v} .p-up", ".rb"):          # body / arms / head of this view, and the stretchy arms
+            self.st.tw(f"{self.sel} {sel}", dict({"y": round(d, 1)}, **extra), max(0.0, t), kind)
+        for side in "rl":
+            self.st.tw(f"{self.sel} .vw-{v} .p-leg-{side}", dict({"scaleY": round(1 - d / L, 3), "svgOrigin": f"200 {self.sole}", "smoothOrigin": False}, **extra),
+                       max(0.0, t), kind)
 
     # ------------------------------------------------------------------ views
     def show(self, view, t, squash=True):

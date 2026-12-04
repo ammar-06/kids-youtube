@@ -229,7 +229,7 @@ def car_svg(col, wc):
 
 
 def car_glow():
-    return ('<path d="M124 -64 L420 -110 L420 -6 L124 -54z" fill="#fff3a0" opacity="0.22"/><circle cx="122" cy="-60" r="22" fill="#fff6a0" opacity="0.6"/>'
+    return ('<ellipse cx="272" cy="-58" rx="118" ry="26" fill="#fff3a0" opacity="0.24"/><circle cx="122" cy="-60" r="22" fill="#fff6a0" opacity="0.6"/>'
             '<circle cx="-122" cy="-60" r="14" fill="#ff6a5a" opacity="0.6"/>')
 
 
@@ -249,7 +249,7 @@ def bus_svg(col, wc, stripe="#ffffff", school=False):
 
 def bus_glow():
     return ("".join(f'<rect x="{x}" y="-176" width="62" height="58" rx="10" fill="{GLOW}" opacity="0.75"/>' for x in range(-226, 130, 76))
-            + '<path d="M250 -64 L560 -110 L560 -4 L250 -52z" fill="#fff3a0" opacity="0.22"/><circle cx="246" cy="-60" r="22" fill="#fff6a0" opacity="0.6"/>')
+            + '<ellipse cx="405" cy="-58" rx="124" ry="26" fill="#fff3a0" opacity="0.24"/><circle cx="246" cy="-60" r="22" fill="#fff6a0" opacity="0.6"/>')
 
 
 def van_svg(col, wc, icon=""):
@@ -709,19 +709,9 @@ def far_town(k, y, cols=("#b8c8ea", "#cad6f0")):
 
 
 def sky(k, horizon=760, sun_x=None, sun_y=None):
-    """kit sky; sun_x/sun_y move the sun (theme coords) so it does not hide behind a tall prop"""
-    if sun_x is None:
-        k.sky(horizon=horizon)
-        return
-    k.sky(sun=False, horizon=horizon)
-    if not k.night and k.weather in ("clear", "windy"):
-        if k.time == "sunset":
-            k.sun(k.X(sun_x), sun_y or horizon - 150, 120, ("#fff2c0", "#ffb060", "#ff7a3a"), face=True)
-        elif k.time == "morning":
-            k.sun(k.X(sun_x), sun_y or 260, 90, face=True)
-        else:
-            k.sun(k.X(sun_x), sun_y or 150, 84, face=True)
-        k.L["sky"].insert(1, k.L["sky"].pop())
+    """kit sky. The sun / moon spot comes from sun_spots.json (a clear patch of sky for this layout), so the old
+    per-theme sun_x / sun_y are no longer needed; clouds and birds keep clear of it there too."""
+    k.sky(horizon=horizon)
 
 
 def kite(k, x, y, col="#ff5a5f", col2="#ffd23a", s=1.0, sx=1980, sy=760):
@@ -1101,9 +1091,9 @@ def playground(k):
         k.add("mid", k.fence(790, 0, 1920))
         k.add("mid", k.tree(X(1860), 830, 0.9, "round") + k.tree(X(60), 820, 0.8, "autumn" if not snow else "round"))
         k.add("props", swing_set(k, X(260), 950, 0.95))
-        k.add("props", slide(k, X(1640), 950, 1.0, k.mirror))
-        k.add("props", spring_rider(k, X(1450), 1010, 0.9, "#ffd23a", k.mirror))
-        k.add("props", sandpit(k, X(200), 1070, 1.0))
+        k.add("props", slide(k, X(1560), 950, 1.0, k.mirror))
+        k.add("props", spring_rider(k, X(1320), 1010, 0.9, "#ffd23a", k.mirror))
+        k.add("props", sandpit(k, X(260), 1060, 0.9))
         front(k, k.bush(X(1880), 1100, 1.0, berries="#ff4a6a"))
         if not snow:
             balloon(k, X(470), 560, "#ff7ac6", 0.8, 300, "props")
@@ -1114,13 +1104,13 @@ def playground(k):
         k.ground(830, ("#a6e070", "#6cbe44"))
         if not snow:
             sid = k.id("sf")
-            k.defs_add(grad(sid, ["#8fd0f4", "#6ab8e8"]))
-            k.add("ground", f'<rect x="80" y="880" width="1760" height="260" rx="60" fill="#fff" opacity="0.7"/><rect x="96" y="894" width="1728" height="240" rx="50" fill="url(#{sid})"/>'
-                            + "".join(f'<circle cx="{k.rnd.uniform(130, 1790):.0f}" cy="{k.rnd.uniform(910, 1070):.0f}" r="{k.rnd.uniform(3, 6):.0f}" fill="#fff" opacity="0.35"/>' for _ in range(60)))
+            k.defs_add(grad(sid, ["#f6a882", "#ec9068"]))       # soft rubber safety mat (blue read as a swimming pool)
+            k.add("ground", f'<rect x="80" y="880" width="1760" height="260" rx="60" fill="#d8784e" opacity="0.6"/><rect x="96" y="894" width="1728" height="240" rx="50" fill="url(#{sid})"/>'
+                            + "".join(f'<circle cx="{k.rnd.uniform(130, 1790):.0f}" cy="{k.rnd.uniform(910, 1070):.0f}" r="{k.rnd.uniform(2, 4):.0f}" fill="#c8603a" opacity="0.35"/>' for _ in range(70)))
         k.add("mid", k.fence(800, 0, 1920, "#ffe6b8", "#e6c898"))
         k.add("props", climb_tower(k, X(300), 950, 1.0, k.mirror))
         occlude(k, X(300) - 240, X(300) + 240, 450)
-        k.add("props", seesaw(k, X(1660), 950, 0.85))
+        k.add("props", seesaw(k, X(1620), 950, 0.85))
         k.add("props", spring_rider(k, X(1480), 1050, 0.8, "#ff9ad0", not k.mirror))
         if not snow:
             k.add("props", G(X(1830), 1060, '<circle r="34" fill="#ff5a5f"/><path d="M-34 0 Q0 -24 34 0 M-34 0 Q0 24 34 0" stroke="#fff" stroke-width="6" fill="none"/>', 1.0))
@@ -1130,7 +1120,7 @@ def playground(k):
         kite(k, 1180, 210, "#1f8fff", "#ffd23a", 0.9, 1990, 620)
     k.butterflies(2)
     if k.night:
-        k.add("props", lamp(k, X(560 if k.arr == 0 else 1420), 880, 0.9))
+        k.add("props", lamp(k, X(760 if k.arr == 0 else 1000), 870, 0.9))       # clear of the swings / seesaw
         k.fireflies(10)
 
 
@@ -1255,10 +1245,10 @@ def zoo(k):
         k.add("props", giraffe(k, X(300), 890, 0.85, k.mirror))
         k.add("props", rail_fence(left(k, -20, 560), left(k, -20, 560) + 560, 930))
         # elephant with a little pool
-        k.add("props", f'<ellipse cx="{X(1440)}" cy="900" rx="120" ry="26" fill="#5ab8e8"/><ellipse cx="{X(1410)}" cy="894" rx="50" ry="6" fill="#fff" opacity="0.4"/>')
-        k.add("props", rock(X(1880), 880, 220, 150) + elephant(k, X(1690), 900, 0.85, not k.mirror))
+        k.add("props", f'<ellipse cx="{X(1340)}" cy="900" rx="120" ry="26" fill="#5ab8e8"/><ellipse cx="{X(1310)}" cy="894" rx="50" ry="6" fill="#fff" opacity="0.4"/>')
+        k.add("props", rock(X(1770), 880, 220, 150) + elephant(k, X(1590), 900, 0.85, not k.mirror))
         k.add("props", rail_fence(left(k, 1400, 520), left(k, 1400, 520) + 520, 940))
-        ripples(k, X(1440), 900, 2, 40)
+        ripples(k, X(1340), 900, 2, 40)
         parrot(k, 300, 1, 8.0, 4.0, 0.9)
         front(k, k.bush(X(60), 1100, 1.0) + k.bush(X(1880), 1110, 1.0, berries="#ff4a6a"))
     else:
@@ -1279,17 +1269,16 @@ def zoo(k):
         ripples(k, px, 935, 2, 80)
         k.add("props", rail_fence(left(k, -20, 580), left(k, -20, 580) + 580, 1000, "#a8b4c8"))
         # lion rock + monkey tree on the right
-        k.add("mid", k.tree(X(1830), 860, 1.1, "round"))
-        bx = X(1830) + (-150 if not k.mirror else 150)
-        bx = X(1830) + (-130 if not k.mirror else 130)
-        k.add("mid", f'<path d="M{X(1830)} 600 Q{(X(1830) + bx) / 2:.0f} 540 {bx:.0f} 570" stroke="#8a5a34" stroke-width="22" fill="none" stroke-linecap="round"/>')
+        k.add("mid", k.tree(X(1760), 860, 1.1, "round"))
+        bx = X(1760) + (-130 if not k.mirror else 130)
+        k.add("mid", f'<path d="M{X(1760)} 600 Q{(X(1760) + bx) / 2:.0f} 540 {bx:.0f} 570" stroke="#8a5a34" stroke-width="22" fill="none" stroke-linecap="round"/>')
         k.add("mid", monkey(k, bx, 570, 0.8))
         k.add("props", rock(X(1530), 960, 340, 170, "#c8b8a0") + lion(k, X(1560), 800, 0.8, not k.mirror))
         parrot(k, 240, -1, 9.0, 5.0, 0.8)
         front(k, k.bush(X(1880), 1110, 1.0, berries="#ff4a6a"))
     k.butterflies(2)
     if k.night:
-        k.add("props", lamp(k, X(1420), 940, 0.9) if k.arr == 0 else lamp(k, X(500), 940, 0.9))
+        k.add("props", lamp(k, X(1100), 940, 0.9) if k.arr == 0 else lamp(k, X(720), 940, 0.9))     # on the path, not in a pool
         k.fireflies(10)
 
 
@@ -1416,8 +1405,8 @@ def school(k):
         sky(k, 740, 900, 160)
         k.far_hills(680, ["#c0e49a", "#a8d888"] if not snow else ["#eef4fa", "#e0e8f2"])
         far_town(k, 790)
-        k.add("mid", school_building(k, 1360, 790, 600, 300))
-        k.add("mid", tree(k, X(1270), 800, 0.6, "round"))
+        k.add("mid", school_building(k, 1240, 790, 600, 300))      # whole building in frame
+        k.add("mid", tree(k, X(1150), 800, 0.6, "round"))
         k.add("ground", f'<rect x="0" y="786" width="1920" height="12" fill="#e8e0d4"/>' + road(k, 798, 866) + kerb(866, 12) + pavement(k, 878, ("#f4ece0", "#e8dccb")))
         if k.weather == "rain":
             k.puddles(880)
@@ -1433,16 +1422,17 @@ def school(k):
                                                    f'<circle cx="26" cy="-26" r="24" fill="none" stroke="#2a2a3a" stroke-width="6"/>'
                                                    f'<path d="M-26 -26 L0 -60 L26 -26 M-6 -60 h20" stroke="{c}" stroke-width="7" fill="none" stroke-linejoin="round"/></g>'
                                                    for dx, c in ((-40, "#ff5a5f"), (50, "#2fb84a"))), 1.0, k.mirror))
-        put(k, "over", lamp(k, X(1860), 940, 1.0, "over"))
-        paper_plane(k, 330, 1, 8.0, 5.0)
+        put(k, "over", lamp(k, X(1890), 940, 1.0, "over"))
+        if not k.night:
+            paper_plane(k, 330, 1, 8.0, 5.0)
     else:
         sky(k, 740, 1250, 160)
         k.far_hills(680, ["#c0e49a", "#a8d888"] if not snow else ["#eef4fa", "#e0e8f2"])
         k.far_trees(790, ("#6abb52", "#58a846") if not snow else ("#e2eaf4", "#d4dfec"))
         k.ground(830, ("#a6e070", "#6cbe44"), flowers=False)
         k.add("ground", pavement(k, 880, ("#f4ece0", "#e8dccb")))
-        k.add("mid", school_building(k, -60, 880, 600, 330, "#c8e6ff", "#ff7a5a"))
-        k.add("mid", k.fence(800, 540, 1920) if not k.mirror else k.fence(800, 0, 1380))
+        k.add("mid", school_building(k, 30, 880, 600, 330, "#c8e6ff", "#ff7a5a"))
+        k.add("mid", k.fence(800, 640, 1920) if not k.mirror else k.fence(800, 0, 1280))
         k.add("props", school_bus_parked(k, X(1670), 960, 0.92, k.mirror))
         k.add("ground", hopscotch(X(760), 1050, 0.9, "#ffffff" if not snow else "#c8d4e4") + hopscotch(X(1180), 1060, 0.8, "#ffd23a" if not snow else "#c8d4e4"))
         if not snow:
@@ -1748,14 +1738,14 @@ def fairground(k):
             k.add("mid", tent(k, X(x), 830, 0.62, c))
         k.add("props", ferris_wheel(k, X(300), 420, 250, 900, 8, 16))
         k.add("props", carousel(k, X(1650), 950, 440, 1.0))
-        string_lights(k, X(540), 470, X(1420), 470, 30)
+        string_lights(k, X(540), 470, X(1640), 520, 30)       # from the wheel to the top of the carousel
         for i, (dx, c) in enumerate(((0, "#ff5a5f"), (50, "#ffbf00"), (-40, "#2fb84a"))):
-            balloon(k, X(1880) + dx, 600 - i * 50, c, 0.8, 300 + i * 50)
+            balloon(k, X(1790) + dx, 560 - i * 50, c, 0.8, 300 + i * 50)
     else:
         sky(k, 740, 1100, 170)
         k.far_hills(680, ["#c8e8a0", "#b0dc88"])
-        k.add("far", ferris_wheel(k, X(1350), 480, 170, 790, 8, 12).replace("stroke-width=\"22\"", "stroke-width=\"14\""))
         far_town(k, 800, ("#c4d4ee", "#d4e0f4"))
+        k.add("far", ferris_wheel(k, X(1350), 480, 170, 806, 8, 12).replace("stroke-width=\"22\"", "stroke-width=\"14\""))   # stands in front of the town, feet on the ground
         k.ground(840, ("#a6e070", "#6cbe44"), flowers=False)
         k.add("ground", '<path d="M0 1080 L0 920 Q960 900 1920 920 L1920 1080z" fill="#f2dcb0"/>')
         k.add("mid", tent(k, X(1000), 840, 0.7, "#a259ff"))
@@ -1788,7 +1778,7 @@ def train_svg(k, kind, wc, cars=3):
             sid = k.id("smk")
             smoke.append(sid)
             out += f'<circle id="{sid}" cx="250" cy="-260" r="{20 + i * 6}" fill="#ffffff" opacity="0.85"/>'
-        gl += f'<circle cx="318" cy="-110" r="40" fill="{glow(k, "#fff6a0", 0.8)}"/><path d="M330 -116 L700 -170 L700 -40 L330 -104z" fill="#fff3a0" opacity="0.18"/>'
+        gl += f'<circle cx="318" cy="-110" r="40" fill="{glow(k, "#fff6a0", 0.8)}"/><ellipse cx="515" cy="-110" rx="148" ry="26" fill="#fff3a0" opacity="0.24"/>'
         x = -40
         for c in range(cars):
             col = cols[c % len(cols)]
@@ -1805,7 +1795,7 @@ def train_svg(k, kind, wc, cars=3):
                 + "".join(f'<rect x="{10 + j * 76}" y="-180" width="56" height="50" rx="10" fill="#3a4a7a"/>' for j in range(3))
                 + f'<ellipse cx="372" cy="-60" rx="8" ry="10" fill="#fff6a0"/>' + wheel(60, -30, 24, wc) + wheel(300, -30, 24, wc))
         gl += ("".join(f'<rect x="{10 + j * 76}" y="-180" width="56" height="50" rx="10" fill="{GLOW}" opacity="0.8"/>' for j in range(3))
-               + f'<circle cx="372" cy="-60" r="34" fill="{glow(k, "#fff6a0", 0.8)}"/><path d="M380 -66 L760 -110 L760 -10 L380 -54z" fill="#fff3a0" opacity="0.18"/>')
+               + f'<circle cx="372" cy="-60" r="34" fill="{glow(k, "#fff6a0", 0.8)}"/><ellipse cx="570" cy="-58" rx="152" ry="26" fill="#fff3a0" opacity="0.24"/>')
         x = -40
         for c in range(cars):
             out += (f'<rect x="{x - 300}" y="-214" width="300" height="174" rx="18" fill="{body_col}"/><rect x="{x - 300}" y="-90" width="300" height="20" fill="{stripe}"/>'
@@ -2223,9 +2213,9 @@ def construction_site(k):
         k.add("mid", scaffold_building(k, left(k, 20, 420), 860, 420, 5))
         k.add("mid", barrier(k, 480, 1440, 850))
         k.add("props", tower_crane(k, X(1760), 900, 0.95, k.mirror))
-        k.add("props", digger(k, X(1630), 1000, 0.72, not k.mirror))
+        k.add("props", digger(k, X(1400), 1000, 0.72, not k.mirror))      # clear of the crane's foot
         k.add("props", dirt_pile(X(1880), 1030, 260, 110))
-        k.add("props", cone(X(500), 990) + cone(X(1420), 1010) + cone(X(560), 1050, 0.8))
+        k.add("props", cone(X(500), 990) + cone(X(1180), 1010) + cone(X(560), 1050, 0.8))
         k.add("props", "".join(f'<rect x="{X(260) - 70 + (i % 3) * 48:.0f}" y="{1030 - (i // 3) * 30}" width="44" height="28" rx="4" fill="#e8643a"/>' for i in range(8)))
     else:
         sky(k, 740, 1300, 180)
@@ -2348,11 +2338,11 @@ def fire_station(k):
         far_town(k, 780)
         k.far_hills(760, ["#a6d878", "#94cc68"] if not snow else ["#eef4fa", "#e0e8f2"], 1)
         k.add("ground", pavement(k, 830, ("#ece4d8", "#ddd0bc")))
-        k.add("ground", f'<path d="M{left(k, 1400, 520)} 830 H{left(k, 1400, 520) + 520} L{left(k, 1400, 520) + 560} 1080 H{left(k, 1400, 520) - 40}z" fill="#d8d0c4" opacity="0.8"/>')
+        k.add("ground", f'<path d="M{left(k, 1300, 520)} 830 H{left(k, 1300, 520) + 520} L{left(k, 1300, 520) + 560} 1080 H{left(k, 1300, 520) - 40}z" fill="#d8d0c4" opacity="0.8"/>')
         if k.weather == "rain":
             k.puddles(850)
-        k.add("mid", fire_station_building(k, 1380, 840, 560, True))
-        flag_on_pole(k, X(1300), 830, 400, "#ff3b3b", "#ffd23a", layer="mid", emblem="flame")
+        k.add("mid", fire_station_building(k, 1280, 840, 560, True))      # the whole station in frame
+        flag_on_pole(k, X(1200), 830, 400, "#ff3b3b", "#ffd23a", layer="mid", emblem="flame")
         k.add("props", hydrant(X(470), 960) + tree(k, X(150), 900, 0.95, "round"))
         k.add("props", lamp(k, X(330), 930, 1.0))
         k.add("props", cone(X(560), 1000, 0.8))
@@ -2365,9 +2355,9 @@ def fire_station(k):
         k.far_trees(780, ("#6abb52", "#58a846") if not snow else ("#e2eaf4", "#d4dfec"))
         k.ground(830, ("#a6e070", "#6cbe44"))
         k.add("ground", pavement(k, 880, ("#ece4d8", "#ddd0bc")))
-        k.add("mid", fire_station_building(k, 1450, 880, 520, False))
+        k.add("mid", fire_station_building(k, 1320, 880, 520, False))
         k.add("props", fire_engine(k, X(250), 990, 0.88, k.mirror))
-        k.add("props", hydrant(X(1420), 980, 0.9) + cone(X(560), 1010, 0.8) + cone(X(1360), 1040, 0.7))
+        k.add("props", hydrant(X(1230), 980, 0.9) + cone(X(560), 1010, 0.8) + cone(X(1360), 1040, 0.7))
         k.add("props", G(X(1860), 1000, '<circle r="38" fill="#ff3b3b"/><circle r="26" fill="#ffd23a" opacity="0.5"/><path d="M-60 -40 Q-10 -60 0 -38" stroke="#e8423a" stroke-width="8" fill="none"/>', 0.0) if False else "")
         if k.weather == "rain":
             k.puddles(890)
@@ -2483,8 +2473,8 @@ def garden_party(k):
         k.add("mid", "".join(k.bush(X(x), 830, 0.9, col=("#4fae3c", "#5fbf4a", "#68c850")) for x in range(60, 1300, 170)))
         k.add("mid", k.tree(X(130), 900, 1.05, "apple"))
         k.add("mid", k.tree(X(1820), 900, 1.0, "round"))
-        bunting(k, X(180), 480, X(1740), 480, 32, layer="props")
-        lantern_string(k, X(180), 530, X(1740), 530, 40, 7)
+        bunting(k, X(180), 480, X(1150), 500, 32, layer="props")        # garden side only, not across the house
+        lantern_string(k, X(180), 530, X(1150), 550, 40, 6)
         k.add("props", picnic_table(k, X(330), 990, 0.95, k.mirror))
         for i, (dx, c) in enumerate(((0, "#ff5a5f"), (50, "#ffbf00"), (-40, "#1f8fff"), (20, "#a259ff"))):
             balloon(k, X(520) + dx, 520 - i * 40 + (i % 2) * 30, c, 0.75, 360 + i * 40)

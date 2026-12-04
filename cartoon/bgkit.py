@@ -240,8 +240,10 @@ class Ctx:
             clouds = {"clear": 3, "windy": 4, "cloudy": 7, "rain": 8, "snow": 6}[self.weather]
         col = {"rain": ("#a8b2c2", "#8a96a8"), "cloudy": ("#f2f4f8", "#c8d2de"), "snow": ("#f6f8fc", "#d6dee8")}.get(
             self.weather, ("#ffffff", "#e6f2ff"))
-        if self.time == "sunset":
+        if self.time == "sunset" and self.weather not in ("rain", "cloudy", "snow"):     # grey weather keeps grey clouds
             col = ("#ffe0c8", "#f0a890")
+        elif self.time == "sunset":
+            col = tuple(mix(c, "#e8a890", 0.25) for c in col)
         if self.night:
             col = ("#727ab4", "#5a629c") if self.weather != "rain" else ("#5a628e", "#474e78")
         speed = 260 if self.weather == "windy" else 110
@@ -540,7 +542,7 @@ class Ctx:
             c = cols or {"round": ("#5fbf4a", "#4fae3c", "#78d562"), "apple": ("#5fbf4a", "#4fae3c", "#78d562"),
                          "blossom": ("#ffb8d8", "#ff9ac4", "#ffd0e4"), "autumn": ("#ff9a3a", "#e8642a", "#ffc23a")}.get(kind, ("#5fbf4a", "#4fae3c", "#78d562"))
             if snow:
-                c = ("#e8f2ff", "#d4e2f4", "#ffffff")
+                c = ("#5a9a72", "#4a8a64", "#6aaa80")     # winter green, with snow lying on top (below)
             extra = ""
             if kind == "apple" and not snow:
                 extra = "".join(f'<circle cx="{dx}" cy="{dy}" r="15" fill="#ff4a4a"/><circle cx="{dx - 4}" cy="{dy - 5}" r="4" fill="#fff" opacity="0.6"/>'
@@ -549,7 +551,10 @@ class Ctx:
                 extra = "".join(f'<circle cx="{self.rnd.uniform(-120, 120):.0f}" cy="{self.rnd.uniform(-290, -70):.0f}" r="6" fill="#fff"/>' for _ in range(14))
             body = (f'<path d="M-22 10 L-16 -140 Q0 -150 16 -140 L22 10z" fill="#8a5a34"/>'
                     f'<g id="{gid}"><circle cy="-200" r="120" fill="{c[0]}"/><circle cx="-90" cy="-130" r="84" fill="{c[1]}"/><circle cx="92" cy="-140" r="90" fill="{c[1]}"/>'
-                    f'<circle cx="-30" cy="-280" r="80" fill="{c[2]}"/><circle cx="40" cy="-180" r="60" fill="{c[2]}" opacity="0.5"/>{extra}</g>')
+                    f'<circle cx="-30" cy="-280" r="80" fill="{c[2]}"/><circle cx="40" cy="-180" r="60" fill="{c[2]}" opacity="0.5"/>{extra}'
+                    + ('<path d="M-110 -250 Q-80 -330 -30 -356 Q20 -362 60 -318 Q110 -300 118 -240 Q90 -262 60 -250 Q20 -290 -20 -282 Q-70 -270 -110 -250z" fill="#ffffff"/>'
+                       '<path d="M-170 -150 Q-150 -200 -100 -210 Q-60 -200 -40 -170 Q-90 -186 -170 -150z" fill="#f4f8ff"/>'
+                       '<path d="M40 -170 Q70 -224 120 -226 Q170 -214 182 -160 Q130 -190 40 -170z" fill="#f4f8ff"/>' if snow else "") + '</g>')
             origin = "0 -100"
         self.sway(gid, 1.4, origin)
         return f'<g transform="translate({x:.0f} {y:.0f}) scale({s:.2f})">{body}</g>'
@@ -629,5 +634,5 @@ class Ctx:
                f'<rect x="-16" y="-344" width="32" height="40" rx="6" fill="{"#ffe28a" if self.night else "#e8f2ff"}"/></g>')
         if self.night:
             self.add("lights", f'<g transform="translate({x:.0f} {y:.0f}) scale({s:.2f})"><circle cy="-324" r="90" fill="#ffe28a" opacity="0.22"/>'
-                               f'<path d="M-20 -304 L-120 0 L120 0 L20 -304z" fill="#ffe28a" opacity="0.12"/></g>')
+                               f'<ellipse cy="-4" rx="120" ry="24" fill="#ffe28a" opacity="0.22"/></g>')     # a soft pool of light on the ground (a cone read as a grey tent)
         return svg

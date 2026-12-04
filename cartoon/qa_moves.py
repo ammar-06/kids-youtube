@@ -211,6 +211,10 @@ def sheets(outs, prefix, per=3, cols=4):
                 rec = next((m for m in res["moves"] if m["move"] == n), None)
                 if not rec or not frames:
                     continue
+                import numpy as np
+                rm = mask_of(frames[min(len(frames) - 1, int(round(0.3 * FPS)))])     # the rest pose sets one fixed scale per row
+                rys, _ = np.nonzero(rm)
+                rest_h = (rys.max() - rys.min()) if len(rys) else 300
                 ts = [rec["t0"] + (rec["t1"] - rec["t0"]) * f for f in (0.25, 0.5, 0.75)] + [rec["t1"] + 0.3]
                 for ci, tt in enumerate(ts):
                     im = Image.open(frames[min(len(frames) - 1, int(round(tt * FPS)))]).convert("RGB")
@@ -219,13 +223,15 @@ def sheets(outs, prefix, per=3, cols=4):
                     import numpy as np
                     ys, xs = np.nonzero(m)
                     if len(xs):
-                        bh = max(ys.max() - ys.min(), 60) * 1.25
+                        bh = max(rest_h * 1.35, (ys.max() - ys.min()) * 1.1)     # never zoom in past the rest size
                         bw = bh * CW / CH
                         cxp, cyp = (xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2
                         box = (int(cxp - bw / 2), int(cyp - bh / 2), int(cxp + bw / 2), int(cyp + bh / 2))
                     else:
                         box = (w // 2 - 130, int(h * 0.18), w // 2 + 130, int(h * 0.98))
-                    sheet.paste(im.crop(box).resize((CW, CH)), (ox + ci * CW, 22 + ri * CH))
+                    tile = Image.new("RGB", (box[2] - box[0], box[3] - box[1]), KEY)       # crop past the frame edge shows key colour, not black
+                    tile.paste(im, (-box[0], -box[1]))
+                    sheet.paste(tile.resize((CW, CH)), (ox + ci * CW, 22 + ri * CH))
                 if rec["flags"]:
                     dr.rectangle([ox, 22 + ri * CH, ox + CW * cols - 1, 22 + ri * CH + CH - 1], outline="red", width=3)
         p = f"{prefix}{k // per:03d}.jpg"
