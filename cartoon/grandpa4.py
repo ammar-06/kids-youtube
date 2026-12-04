@@ -165,7 +165,9 @@ def side():
             f'{K.eye(318, 246, 13, 19, 12, 3)}{brow}{side_beard}{K.mouths_side(350, 334, 0.7)}{side_stache}{nose(356, 272, 24)}{ear}'
             f'{hat(cx - 6, -10, 8)}</g>')
     belly = ("M168 452 Q232 432 288 448 C330 470 352 540 350 610 C348 680 326 740 300 770 L176 770 C160 720 154 640 156 560 C158 500 160 470 168 452z")
-    body = (f'<g class="p-body"><path d="{belly}" fill="{GING}"/>'
+    neck = (f'<path d="M204 372 L268 372 L274 462 L198 462z" fill="{G("skin")}"/>'
+            f'<path d="M204 372 L268 372 L270 400 Q236 414 202 400z" fill="{PAL["SKIN_D"]}" opacity="0.35"/>')
+    body = (f'<g class="p-body">{neck}<path d="{belly}" fill="{GING}"/>'
             f'<path d="M180 520 L300 500 C330 530 346 580 346 630 C344 700 326 750 300 772 L176 772 C162 720 158 640 160 560z" fill="{G("denim")}"/>'
             f'<path d="M236 452 L256 520" stroke="{DENIM_D}" stroke-width="28" stroke-linecap="round"/><path d="M236 452 L256 520" stroke="{DENIM}" stroke-width="22" stroke-linecap="round"/>'
             f'<circle cx="258" cy="522" r="11" fill="#ffd23a" stroke="#c9a114" stroke-width="3"/>'

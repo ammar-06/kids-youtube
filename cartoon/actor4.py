@@ -39,6 +39,11 @@ class Actor:
     def tw(self, sel, props, t, kind="to"):
         if "svgOrigin" in props and "smoothOrigin" not in props:
             props = dict(props, smoothOrigin=False)     # GSAP's origin smoothing leaves parts offset after scale/rotate
+        dx = getattr(self.mod, "DX", 0)
+        if dx and "svgOrigin" in props and sel and sel.lstrip().startswith(".vw-"):
+            # parts inside a view sit in a translate(DX) wrapper and GSAP reads svgOrigin in their local frame
+            ox, oy = str(props["svgOrigin"]).split()[:2]
+            props = dict(props, svgOrigin=f"{float(ox) - dx:g} {oy}")
         self.st.tw(f"{self.sel} {sel}" if sel else self.sel, props, max(0.0, t), kind)
 
     def part(self, part, view=None):
