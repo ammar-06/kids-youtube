@@ -193,7 +193,9 @@ def back():
     straps = (f'<path d="M180 450 L240 520 L300 450" fill="none" stroke="{DENIM_D}" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>'
               f'<path d="M180 450 L240 520 L300 450" fill="none" stroke="{DENIM}" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>')
     pockets = "".join(f'<path d="M{x - 30} 660 L{x + 30} 660 L{x + 28} 712 Q{x} 722 {x - 28} 712z" fill="none" stroke="#8aa3d6" stroke-width="2.5" stroke-dasharray="6 5"/>' for x in (190, 290))
-    body = (f'<g class="p-body">{shirt()}<path d="M140 520 L340 520 L346 600 Q352 640 350 770 L244 770 L240 742 L236 770 L130 770 Q130 640 136 600z" fill="{G("denim")}"/>'
+    neck = (f'<path d="M200 360 L280 360 L286 470 L194 470z" fill="{G("skin")}"/>'
+            f'<path d="M200 360 L280 360 L282 404 Q240 420 198 404z" fill="{PAL["SKIN_D"]}" opacity="0.35"/>')
+    body = (f'<g class="p-body">{neck}{shirt()}<path d="M140 520 L340 520 L346 600 Q352 640 350 770 L244 770 L240 742 L236 770 L130 770 Q130 640 136 600z" fill="{G("denim")}"/>'
             f'{straps}{pockets}</g>')
     a_r = arm("r", (358, 462), (396, 560), (418, 650), hand=HAND(418, 650, -1))
     a_l = arm("l", (122, 462), (84, 560), (62, 650), hand=HAND(62, 650, 1))
