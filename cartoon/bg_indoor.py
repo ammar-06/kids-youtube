@@ -297,6 +297,10 @@ def finish(k):
     for c in (t, w):
         if c:
             out += f'<rect width="1920" height="1080" fill="{c[0]}" opacity="{c[1]}" style="mix-blend-mode:multiply"/>'
+    if k.night and not k.L["lights"]:        # a room with no lamp of its own still has the ceiling light on, not a flat murky dim
+        gid = k.id("cl")
+        k.defs_add(rgo(gid, [(0, "#ffe2a0", 0.34), (0.55, "#ffd88a", 0.14), (1, "#ffd88a", 0)]))
+        k.add("lights", f'<ellipse cx="960" cy="240" rx="900" ry="560" fill="url(#{gid})"/>')
     if k.time == "sunset" and not k.night:
         gid = k.id("sg")
         k.defs_add(rgo(gid, [(0, "#ffb070", 0.22), (1, "#ffb070", 0)]))
@@ -594,7 +598,7 @@ def _curtains(k, X, ry, w, cw, L, col, tie=True):
 
 def sunbeam(k, x0, top, w, h, shape="rect"):
     """light through the window: a soft shaft and a bright patch on the floor (by day), dust in the air"""
-    if k.night:
+    if k.night or k.weather in ("rain", "snow"):       # no sun patches on a grey day
         return
     fy = getattr(k, "fy", FY)
     clear = k.weather == "clear"
@@ -635,7 +639,7 @@ def sunbeam(k, x0, top, w, h, shape="rect"):
                 d = 2.4 + (i % 4) * 0.5
                 st.tw(f"#{mid}", {"y": -40 if i % 2 else 30, "x": 24 if i % 3 else -20, "opacity": 0.2, "duration": d, "yoyo": True, "repeat": rep(t0, t1, d), "ease": "sine.inOut"}, t0 - i * 0.3)
         k.anim(drift)
-    k.add("lights", out)
+    k.add("lights", f'<g filter="url(#{k.p}glow)">{out}</g>')      # soft light, not see-through boxes
 
 
 # ============================================================================================ lamps (glow at night)
@@ -1223,7 +1227,7 @@ def living_room(k):
                + f'<g transform="translate(-60 -200)">{fishtank(k, 240, 150, 3)}</g><g transform="translate(150 -200)">{books(k.rnd, -40, 0, 70, 40, 60)}</g>')
         k.add("props", P(k, 1650, 950, cab, flip=True))
         k.add("props", table_lamp(k, 1840 if not k.mirror else 1840, 750, "#ff7ac6", 1.0))
-        k.add("props", P(k, 1880, 980, plant(k, "leafy", 1.3, "#4cc85a")))
+        k.add("props", P(k, 1815, 980, plant(k, "leafy", 1.3, "#4cc85a")))
         wall_clock(k, 1650, 330, 54, rim="#a26bff", pend=True)
         k.add("props", P(k, 640, 990, '<path d="M-30 0 L30 0 L22 -30 L-22 -30z" fill="#ffd23a"/><rect x="-26" y="-60" width="52" height="30" rx="6" fill="#3aa8ff"/><rect x="-18" y="-86" width="36" height="26" rx="6" fill="#ff5a5f"/>', 1.0))
     finish(k)
@@ -1446,8 +1450,8 @@ def bedroom(k):
         glow_stickers(k, [(160, 250, 18), (260, 200, 12), (360, 270, 15), (220, 330, 10), (430, 190, 11)])
         mobile(k, 1440, 200, ("star", "moon", "cloud", "star"))
         k.add("props", rug(k, 960, 965, 760, 140, ["#c8b0ff", "#e4d8ff", "#ffd23a", "#f4eeff"], "oval"))
-        k.add("props", P(k, 52, 950, nightstand()))
-        k.add("props", table_lamp(k, 52, 750, "#ffe14a", 0.9))
+        k.add("props", P(k, 100, 950, nightstand()))
+        k.add("props", table_lamp(k, 100, 750, "#ffe14a", 0.9))
         k.add("props", P(k, 320, 955, bed(k, 400, "#c98a5a", "#7ab8ff") + f'<g transform="translate(-60 -214)">{teddy(k, "#c98a4a", 0.55)}</g>', flip=True))
         k.add("props", P(k, 1730, 950, wardrobe(k, 280, 540), flip=True))
         k.add("props", P(k, 1490, 960, toy_chest(k, "#4cc85a", 150) + f'<g transform="translate(0 -118)">{fishbowl(k, 40)}</g>'))
@@ -1618,7 +1622,7 @@ def bathroom(k):
         wall_shelf(k, 1600, 500, 260, '<rect x="-100" y="-70" width="40" height="70" rx="12" fill="#ff7ac6"/><rect x="-50" y="-90" width="36" height="90" rx="10" fill="#4cc85a"/>'
                    '<rect x="-46" y="-104" width="28" height="16" rx="4" fill="#fff"/><rect x="0" y="-60" width="50" height="60" rx="14" fill="#3aa8ff"/>'
                    f'<g transform="translate(80 0)">{DUCK_SMALL}</g>', "#ffffff")
-        k.add("props", P(k, 1670, 960, bathtub(k, 520, duck=True), flip=True))
+        k.add("props", P(k, 1610, 960, bathtub(k, 520, duck=True), flip=True))
         tap = k.id("tp")
         k.add("props", P(k, 1890, 700, f'<rect x="-10" y="-70" width="20" height="70" fill="#b8c4d4"/><path d="M10 -60 L-40 -60 Q-56 -60 -56 -44 L-56 -36" fill="none" stroke="#b8c4d4" stroke-width="16" stroke-linecap="round"/>'
                          f'<circle id="{tap}" cx="-56" cy="-26" r="6" fill="#7fd0ff"/>', flip=True))
@@ -1650,7 +1654,7 @@ def bathroom(k):
         sconce(k, 1450, 400)
         sconce(k, 1830, 400)
         k.add("props", P(k, 1490, 990, '<rect x="-60" y="-50" width="120" height="50" rx="10" fill="#ffd23a"/><rect x="-50" y="-60" width="100" height="16" rx="8" fill="#ffb02a"/>'))
-        towel_rail(k, 1880, 560, "#7ab8ff", ring=True)
+        towel_rail(k, 1830, 560, "#7ab8ff", ring=True)
         k.add("props", P(k, 960, 990, '<ellipse cx="0" cy="0" rx="170" ry="34" fill="#7ad0c0"/><ellipse cx="0" cy="-2" rx="150" ry="24" fill="#a8e8dc"/>'))
     finish(k)
 
@@ -1673,7 +1677,7 @@ def chalkboard(k, w=640, h=310):
             + f'<rect x="{hw - 120}" y="-16" width="70" height="20" rx="5" fill="#5a4a6a"/><rect x="{hw - 120}" y="-16" width="70" height="8" rx="4" fill="#d8c8a8"/>')
 
 
-def letter_banner(k, y=58, letters="ABCDEFGHIJKLMNOPQRST", x0=60, x1=1860):
+def letter_banner(k, y=58, letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ", x0=50, x1=1870):   # the whole alphabet
     """alphabet cards on a string; not mirrored so it always reads left to right"""
     bid = k.id("ab")
     n = len(letters)
@@ -1812,7 +1816,7 @@ def classroom(k):
         dsk = teacher_desk(k, 400, 250) + f'<g transform="translate(-120 -272)">{globe(k, 38)}</g><g transform="translate(20 -272)">{apple()}</g>' + f'<g transform="translate(110 -272)">{books(k.rnd, -40, 0, 90, 34, 60)}</g>'
         k.add("props", P(k, 1650, 955, dsk, flip=True))
         wall_clock(k, 1650, 300, 62, rim="#3aa8ff")
-        k.add("props", P(k, 1880, 975, plant(k, "leafy", 1.1, "#ffb02a")))
+        k.add("props", P(k, 1820, 975, plant(k, "leafy", 1.1, "#ffb02a")))
         frame_pic(k, 1440, 380, 90, 110, "flower", "#ff8a8a", 3)
     else:
         room(k, FY, ("#e8f8ec", "#d4f0dc"), "dots", "#ffffff", 0.55, sp=100, floor="boards", fcol=("#e7b47c", "#cf9358"), wainscot="#ffd8a8", w_h=190)
@@ -1859,7 +1863,7 @@ def library(k):
     if k.arr == 0:
         room(k, FY, ("#f6ecd8", "#ecdcc0"), "diamonds", "#e2c8a0", 0.5, sp=90, wainscot="#b07a4a", w_h=180, floor="boards", fcol=("#c8925e", "#a87444"))
         window(k, 960, 150, 360, 420, shape="arch", frame="#fff4e0", view="garden")
-        wall_clock(k, 960, 82, 34, rim="#b07a4a")
+        wall_clock(k, 960, 100, 32, rim="#b07a4a")
         pendant(k, 680, 170, "#4cae6a", 0.85)
         pendant(k, 1240, 170, "#4cae6a", 0.85)
         k.add("props", rug(k, 960, 968, 860, 140, ["#c8524a", "#e8806a", "#ffd27a", "#f4a08a"], "oval"))
@@ -1893,11 +1897,11 @@ def library(k):
                + '<g transform="translate(140 -272)"><rect x="-12" y="-40" width="24" height="30" rx="6" fill="#c8524a"/><rect x="-22" y="-12" width="44" height="12" rx="4" fill="#5a4a6a"/></g>')
         k.add("props", P(k, 1610, 955, dsk, flip=True))
         k.add("props", table_lamp(k, 1500, 683, "#4cae6a", 0.8))
-        k.add("props", P(k, 1860, 955, f'{shadow(70, 0)}<rect x="-70" y="-320" width="140" height="320" rx="8" fill="#a8743e"/>'
+        k.add("props", P(k, 1800, 955, f'{shadow(70, 0)}<rect x="-70" y="-320" width="140" height="320" rx="8" fill="#a8743e"/>'
                          + "".join(f'<rect x="-58" y="{-306 + j * 60}" width="54" height="50" rx="4" fill="#c98a5a"/><rect x="4" y="{-306 + j * 60}" width="54" height="50" rx="4" fill="#c98a5a"/>'
                                    f'<rect x="-40" y="{-286 + j * 60}" width="18" height="6" rx="3" fill="#ffd27a"/><rect x="22" y="{-286 + j * 60}" width="18" height="6" rx="3" fill="#ffd27a"/>' for j in range(5)), flip=True))
         wall_clock(k, 1610, 300, 58, rim="#8a9ad8", pend=True)
-        k.add("props", P(k, 1860, 635, cat(k, "sleep", "#ffa94a", "#e0802a"), 0.6, flip=True))
+        k.add("props", P(k, 1800, 635, cat(k, "sleep", "#ffa94a", "#e0802a"), 0.6, flip=True))
     finish(k)
 
 
@@ -2145,7 +2149,7 @@ def playroom(k):
                          f'<g transform="translate(0 -124)">{dollhouse(k)}</g>', flip=True))
         if k.night:
             glow(k, k.X(1660), 955 - 124 - 200, 260, a=0.35)
-        k.add("props", balloons(k, 1880, 900, 3))
+        k.add("props", balloons(k, 1790, 900, 3))
         k.add("props", P(k, 1440, 960, toy_chest(k, "#ff7ac6", 140) + f'<g transform="translate(-30 -112)">{toy("ball", "#ffd23a", 0.8)}</g><g transform="translate(30 -112)">{toy("car", "#3aa8ff", 0.7)}</g>'))
         k.add("props", P(k, 960, 990, '<ellipse cx="0" cy="0" rx="300" ry="40" fill="#ffffff" opacity="0.6"/><ellipse cx="0" cy="-2" rx="270" ry="30" fill="#a8e8dc"/>'))
         pendant(k, 1660, 150, "#ff9ac0", 0.8, cone=False)
@@ -2540,7 +2544,7 @@ def doctor_office(k):
                + '<g transform="translate(140 -272)"><path d="M-30 -4 Q-40 -50 -10 -50 Q20 -50 16 -20" stroke="#3a4a6a" stroke-width="6" fill="none"/><circle cx="16" cy="-12" r="12" fill="#c8d4e2"/></g>')
         k.add("props", P(k, 1660, 955, dsk))
         wall_clock(k, 1660, 280, 58, rim="#7ac8f0")
-        k.add("props", P(k, 1890, 975, plant(k, "leafy", 1.1, "#7ad0c0")))
+        k.add("props", P(k, 1820, 975, plant(k, "leafy", 1.1, "#7ad0c0")))
         k.add("props", P(k, 960, 985, '<ellipse cx="0" cy="0" rx="200" ry="32" fill="#bfe8dc"/><ellipse cx="0" cy="-2" rx="176" ry="22" fill="#d8f4ec"/>'))
     else:
         room(k, FY, ("#fff4f0", "#ffe6de"), "hearts", "#ffb8c0", 0.35, sp=100, wainscot="#a8d8f0", w_h=190, floor="lino", fcol=("#effaf6", "#dcf2ea", "#c4eadc"))
@@ -2550,10 +2554,10 @@ def doctor_office(k):
         k.add("props", P(k, 330, 955, weigh_scale(k)))
         wall_shelf(k, 620, 560, 200, f'<g transform="translate(-30 0)">{fishbowl(k, 40)}</g><g transform="translate(60 0)">{plant(k, "cactus", 0.45, "#ff9aa0")}</g>')
         wall_clock(k, 620, 300, 50, rim="#ff9aa0")
-        shower_curtain(k, 1470, 150, 120, "#bfe8dc", 1400, 1920, bottom=860)
+        shower_curtain(k, 1470, 150, 120, "#bfe8dc", 1400, 1870, bottom=860)
         k.add("props", P(k, 1680, 955, exam_bed(k, 420)))
         frame_pic(k, 1700, 340, 140, 110, "sun", "#a8d8f0", 2)
-        k.add("props", P(k, 1890, 975, plant(k, "flower", 1.0, "#a8d8f0")))
+        k.add("props", P(k, 1820, 975, plant(k, "flower", 1.0, "#a8d8f0")))
         k.add("props", P(k, 960, 985, '<ellipse cx="0" cy="0" rx="200" ry="32" fill="#ffb8c8"/><ellipse cx="0" cy="-2" rx="176" ry="22" fill="#ffd8e0"/>'))
     finish(k)
 
@@ -2879,10 +2883,10 @@ def music_room(k):
         cab = (f'{shadow(210, 0)}<rect x="-200" y="-200" width="400" height="200" rx="14" fill="#ffffff"/>'
                + "".join(f'<rect x="{-186 + i * 128}" y="-180" width="116" height="160" rx="10" fill="#f4eee6"/>' + "".join(f'<rect x="{-176 + i * 128 + j * 12}" y="-150" width="9" height="124" rx="2" fill="{RAINBOW[(i + j) % 7]}"/>' for j in range(8)) for i in range(3))
                + f'<g transform="translate(-20 -200)">{record_player(k)}</g><g transform="translate(150 -200)">{maracas(k)}</g>')
-        k.add("props", P(k, 1610, 955, cab, flip=True))
-        notes_float(k, 1590, 690, 4, 160)
-        k.add("props", P(k, 1860, 955, speaker(k, 300)))
-        k.add("props", P(k, 1440, 990, '<ellipse cx="0" cy="-30" rx="44" ry="30" fill="#ffb02a"/><rect x="-6" y="-120" width="12" height="70" fill="#c98a5a"/>'
+        k.add("props", P(k, 1520, 955, cab, flip=True))
+        notes_float(k, 1500, 690, 4, 160)
+        k.add("props", P(k, 1810, 955, speaker(k, 300)))          # whole speaker inside the frame
+        k.add("props", P(k, 1230, 990, '<ellipse cx="0" cy="-30" rx="44" ry="30" fill="#ffb02a"/><rect x="-6" y="-120" width="12" height="70" fill="#c98a5a"/>'
                          '<rect x="-12" y="-134" width="24" height="20" rx="4" fill="#5a3a3a"/>', flip=True))
         k.add("props", rug(k, 960, 968, 760, 130, ["#ff9a5a", "#ffd0a0", "#a26bff"], "rect"))
     finish(k)

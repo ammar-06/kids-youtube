@@ -189,7 +189,7 @@ def measure(out):
     return res
 
 
-def sheets(outs, prefix, per=3, cols=4):
+def sheets(outs, prefix, per=3, cols=4, only=None):
     """one image per `per` moves: rows = characters, columns = frames (25/50/75 % + end); moves side by side"""
     from PIL import Image, ImageDraw
     runs = []
@@ -197,6 +197,8 @@ def sheets(outs, prefix, per=3, cols=4):
         if os.path.exists(os.path.join(o, "metrics.json")):
             runs.append((o, json.load(open(os.path.join(o, "metrics.json")))))
     names = [m["move"] for m in runs[0][1]["moves"]] if runs else []
+    if only:
+        names = [n for n in names if n in only]
     CW, CH = 170, 190
     written = []
     for k in range(0, len(names), per):
@@ -272,4 +274,5 @@ if __name__ == "__main__":
         print(json.dumps(measure(sys.argv[2])["moves"][:3]))
     elif cmd == "sheets":
         outs = sorted(glob.glob(sys.argv[2]))
-        print("\n".join(sheets(outs, sys.argv[3])))
+        only = set(json.load(open(sys.argv[4]))) if len(sys.argv) > 4 else None     # optional json list of move names
+        print("\n".join(sheets(outs, sys.argv[3], only=only)))
