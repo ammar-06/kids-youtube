@@ -72,8 +72,8 @@ def jumping_jacks(a, t, n=4, step=0.5):
         arms(a, tt + step / 2, step / 2, r=0, l=0, fr=0, fl=0, ease="power2.in")
         for s, sg in (("r", -1), ("l", 1)):        # legs open wide in the air, close on landing
             pv = a.mod.PIV[a.view].get(f"leg-{s}", (200, 0))
-            a.tw(f".vw-{a.view} .p-leg-{s}", {"x": sg * 18, "rotation": sg * 12, "svgOrigin": f"{pv[0]} {pv[1]}", "duration": step / 2, "ease": "power2.out"}, tt)
-            a.tw(f".vw-{a.view} .p-leg-{s}", {"x": 0, "rotation": 0, "svgOrigin": f"{pv[0]} {pv[1]}", "duration": step / 2, "ease": "power2.in"}, tt + step / 2)
+            a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": sg * 9, "svgOrigin": f"{pv[0]} {pv[1]}", "duration": step / 2, "ease": "power2.out"}, tt)
+            a.tw(f".vw-{a.view} .p-leg-{s}", {"rotation": 0, "svgOrigin": f"{pv[0]} {pv[1]}", "duration": step / 2, "ease": "power2.in"}, tt + step / 2)
     return t + n * step
 
 
@@ -349,7 +349,7 @@ def rocket(a, t):
     """crouch, count down, blast off straight up"""
     t = front(a, t)
     body(a, t, 0.4, "power2.out", scaleY=0.88, scaleX=1.04)
-    arms(a, t, 0.3, r=160, l=-160, fr=12, fl=-12)          # hands together above the head: the nose cone
+    arms(a, t, 0.3, r=140, l=-140, fr=22, fl=-22)          # arms up in a pointed V: the rocket's nose cone
     shake(a, t + 0.4, 0.6, 3)
     body(a, t + 1.0, 0.35, "power3.out", y=-260, scaleY=1.05, scaleX=0.97)
     body(a, t + 1.35, 0.4, "power2.in", y=0, scaleY=1, scaleX=1)

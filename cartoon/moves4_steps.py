@@ -663,7 +663,7 @@ def dog_chase_tail(a, t, turns=3, dur=0.7):
 def dog_roll_over(a, t, dur=1.0):
     t = front(a, t)
     body(a, t, 0.25, "power2.out", scaleY=0.7, scaleX=1.1)
-    a.tw(".flip", {"rotation": 360, "transformOrigin": "50% 80%", "duration": dur, "ease": "power1.inOut"}, t + 0.2)
+    a.tw(".flip", {"rotation": 360, "transformOrigin": "50% 55%", "duration": dur, "ease": "power1.inOut"}, t + 0.2)
     a.tw(".flip", {"rotation": 0}, t + 0.2 + dur + 0.01, "set")
     body(a, t + 0.2 + dur, 0.35, "back.out(2)", scaleY=1, scaleX=1)
     a.mouth("wide", t + 0.2)

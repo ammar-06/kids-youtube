@@ -633,7 +633,7 @@ def cartwheel(a, t, dx=520, dur=0.9):
 def roll(a, t, dx=420, dur=0.8):
     t = front(a, t)
     body(a, t, 0.15, "power1.out", scaleY=0.7, scaleX=1.1)
-    a.tw(".flip", {"rotation": 360 if dx > 0 else -360, "transformOrigin": "50% 70%", "duration": dur, "ease": "power1.inOut"}, t + 0.1)
+    a.tw(".flip", {"rotation": 360 if dx > 0 else -360, "transformOrigin": "50% 55%", "duration": dur, "ease": "power1.inOut"}, t + 0.1)
     a.tw(".flip", {"rotation": 0}, t + dur + 0.12, "set")
     slide(a, t + 0.1, a.x + dx, dur)
     body(a, t + dur + 0.1, 0.3, "back.out(2)", scaleY=1, scaleX=1)
@@ -897,7 +897,7 @@ def high_ten(a, t):
 def stretch(a, t, dur=1.4):
     t = front(a, t)
     body(a, t, 0.5, scaleY=1.08, scaleX=0.96)
-    arms(a, t, 0.5, r=150, l=-150, fr=15, fl=-15)        # all the way up, hands above the head
+    arms(a, t, 0.5, r=140, l=-140, fr=14, fl=-14)        # a big high V, never hidden behind a big head
     a.rot("head", -8, t + 0.5, 0.4)
     eyes_closed(a, t + 0.4)
     body(a, t + dur, 0.4, "back.out(2)", scaleY=1, scaleX=1)
