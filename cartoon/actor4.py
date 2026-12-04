@@ -37,6 +37,8 @@ class Actor:
                 f'width:{self.w:.1f}px;height:{self.h:.1f}px;z-index:{self.z}"><div class="flip" style="width:100%;height:100%">{svg}</div></div>')
 
     def tw(self, sel, props, t, kind="to"):
+        if "svgOrigin" in props and "smoothOrigin" not in props:
+            props = dict(props, smoothOrigin=False)     # GSAP's origin smoothing leaves parts offset after scale/rotate
         self.st.tw(f"{self.sel} {sel}" if sel else self.sel, props, max(0.0, t), kind)
 
     def part(self, part, view=None):

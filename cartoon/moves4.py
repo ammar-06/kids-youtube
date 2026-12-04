@@ -129,7 +129,7 @@ def pupils(a, t, x=0, y=0, dur=0.2):
 
 def legs_front(a, t, side, lift, dur, ease="sine.out"):
     """front / back / 3q legs are one piece: lift = move up (knee comes up towards the camera)"""
-    a.tw(f".vw-{a.view} .p-leg-{side}", {"y": -lift, "scaleY": 1 - lift / 260, "svgOrigin": f"200 {a.sole}", "duration": dur, "ease": ease}, t)
+    a.tw(f".vw-{a.view} .p-leg-{side}", {"y": -lift, "scaleY": 1 - lift / 260, "svgOrigin": f"200 {a.sole}", "smoothOrigin": False, "duration": dur, "ease": ease}, t)
 
 
 def spin_views(a, t, dur, d=1):

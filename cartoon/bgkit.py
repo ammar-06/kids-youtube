@@ -150,12 +150,26 @@ class Ctx:
         tint = TINT.get(self.time) if self.kind == "outdoor" else (TINT.get(self.time) if self.time == "night" else None)
         tw = TINT_W.get(self.weather) if self.kind == "outdoor" else None
         over = ""
+        mult = [1.0, 1.0, 1.0]                     # the same tint as a colour multiply, for the front layer
         for tt in (tint, tw):
             if tt:
-                over += f'<rect width="1920" height="1080" fill="{tt[0]}" opacity="{tt[1] if self.kind == "outdoor" else tt[1] * 0.55}" style="mix-blend-mode:multiply"/>'
-        back = (f'{S}<defs>{"".join(self.defs)}</defs>' + "".join(self.L["sky"]) + "".join(self.L["far"]) + "".join(self.L["mid"])
-                + "".join(self.L["ground"]) + "".join(self.L["props"]) + over + "".join(self.L["lights"]) + '</svg>')
-        front = f'{S}' + "".join(self.L["front"]) + '</svg>'
+                op = tt[1] if self.kind == "outdoor" else tt[1] * 0.8     # rooms at night: properly dim, lamps do the rest
+                over += f'<rect width="1920" height="1080" fill="{tt[0]}" opacity="{op:.2f}" style="mix-blend-mode:multiply"/>'
+                c = [int(tt[0][i:i + 2], 16) / 255 for i in (1, 3, 5)]
+                mult = [m * (1 - op + op * ci) for m, ci in zip(mult, c)]
+        p = self.p
+        fx = ""
+        scene = "".join(self.L["sky"]) + "".join(self.L["far"]) + "".join(self.L["mid"]) + "".join(self.L["ground"]) + "".join(self.L["props"])
+        if self.time == "night":                   # multiply tints wash colours out; give them back some saturation
+            fx += f'<filter id="{p}nsat"><feColorMatrix type="saturate" values="1.35"/></filter>'
+            scene = f'<g filter="url(#{p}nsat)">{scene}</g>'
+        front = "".join(self.L["front"])
+        if mult != [1.0, 1.0, 1.0] and front:
+            fx += (f'<filter id="{p}ftint"><feColorMatrix type="matrix" values="{mult[0]:.3f} 0 0 0 0 0 {mult[1]:.3f} 0 0 0 '
+                   f'0 0 {mult[2]:.3f} 0 0 0 0 0 1 0"/></filter>')
+            front = f'<g filter="url(#{p}ftint)">{front}</g>'
+        back = f'{S}<defs>{"".join(self.defs)}{fx}</defs>' + scene + over + "".join(self.L["lights"]) + '</svg>'
+        front = f'{S}<defs>{fx}</defs>{front}</svg>' if front else f'{S}</svg>'
         return back, front
 
     # ---------------------------------------------------------------- sky

@@ -29,6 +29,7 @@ def leg_front(side, x, toe=0, far=False, back=False):
     return (f'<g class="p-leg-{side}"><path d="M{x - 40} 600 L{x + 40} 600 L{x + 35} 846 L{x - 35} 846z" fill="{j}"/>'
             f'<rect x="{x - 37}" y="826" width="74" height="24" rx="8" fill="#b6cbe8"/><path d="M{x - 37} 838 L{x + 37} 838" stroke="#8aa8d0" stroke-width="2"/>'
             + ("" if far else f'<path d="M{x - 8} 630 L{x - 6} 820" stroke="#b6cbe8" stroke-width="3" opacity="0.8"/>')
+            + f'<rect x="{x - 24 + toe * 0.5:.0f}" y="840" width="48" height="26" rx="9" fill="{"#dcd8d2" if far else "#eeebe6"}"/>'
             + f'{shoe_front(x, toe, far, back)}</g>')
 
 
