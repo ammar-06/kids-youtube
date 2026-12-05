@@ -35,6 +35,8 @@ from story2d import Story  # noqa: E402
 from actor4 import Actor  # noqa: E402
 
 MOVES = library4.MOVES
+from moves4_reel import TRAVEL, DIST  # noqa: E402  moves that cross the stage (they take dx)
+CLEAR = 230                           # keep a travelling character this far from the next one's spot
 FONT = os.path.join(ROOT, "assets", "fonts", "Fredoka.ttf")
 HF = "npx --yes hyperframes@0.9.40"
 RAIN = ["#ff3b3b", "#ff8a00", "#ffbf00", "#2fb84a", "#1f8fff", "#a259ff"]
@@ -283,6 +285,8 @@ class Video:
             raise KeyError(name)
         if not force and not self.free(a, t, t + 0.6):
             return None
+        if name in TRAVEL and "dx" not in (kw or {}):
+            kw = dict(kw or {}, dx=self.travel_dx(a, name))
         try:
             t1 = fn(a, t, **(kw or {}))
         except Exception as e:     # noqa: BLE001  a move that can't run here is skipped, never fatal
@@ -294,6 +298,16 @@ class Video:
             t1 = a.turn("front", 1, t1 + 0.05)
         a.busy.append((t - 0.05, t1 + 0.1))
         return t1
+
+    def travel_dx(self, a, name):
+        """a walk/run/fly goes toward the side with more free room and stops short of the next character"""
+        lo, hi = (580, 1340) if self.V else (230, 1690)
+        others = [x for x in self.homes if abs(x - a.home) > 1]
+        left = min([a.home - x - CLEAR for x in others if x < a.home] + [a.home - lo])
+        right = min([x - a.home - CLEAR for x in others if x > a.home] + [hi - a.home])
+        room = max(left, right, 1)
+        d = min(DIST.get(name, 300), room)
+        return -d if left > right else d
 
     def sing(self, a, a_line, b_line, extra=()):
         """lip sync: a mouth shape per sung word, closed to a smile in the gaps"""
@@ -367,6 +381,7 @@ class Video:
             order = sorted(xs, key=lambda n: (n in KIDS, n == "biscuit"))
             A = {}
             k_size = s.get("size", {1: 1.3, 2: 1.22, 3: 1.12}.get(len(xs), 1.0))
+            self.homes = list(xs.values())
             for zi, n in enumerate(order):
                 A[n] = self.actor(sh, n, xs[n], 20 + zi, k_size)
             sing = s.get("sing", "all")
@@ -569,7 +584,7 @@ def thumbnail(spec, dst):
         mv_ = th.get("moves", {}).get(n)
         if mv_:
             try:
-                MOVES[mv_](a, 0.05)
+                MOVES[mv_](a, 0.05, **({"dx": 0} if mv_ in TRAVEL else {}))   # stay on the spot, no pile-up
             except Exception as e:        # noqa: BLE001
                 print("thumb move skipped", n, mv_, e)
         a.mouth("wide" if n != "biscuit" else "open", 0.0)
