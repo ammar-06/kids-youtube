@@ -153,18 +153,31 @@ def punch(a, t, n=4, step=0.32):
     return t + 0.45 + n * step
 
 
+def knee_up(a):
+    """how high a front-view knee lift goes: about half the leg (60 units was barely a hop on the grown-ups)"""
+    return max(60.0, a._leg_len() * 0.45)
+
+
+def lifted_knee_y(a, lift):
+    """the knee's height on a leg lifted with legs_front(lift)"""
+    return a.sole - (a.sole - land(a)["knee"]) * (1 - lift / 260) - lift
+
+
 @move("knee_lift")
 def knee_lift(a, t, n=4, step=0.5):
     """knee up, opposite hand taps it"""
     t = front(a, t)
+    up = knee_up(a)
     for i in range(n):
         s, o = ("r", "l") if i % 2 == 0 else ("l", "r")
         tt = t + i * step
-        legs_front(a, tt, s, 60, step / 2)
+        legs_front(a, tt, s, up, step / 2)
         legs_front(a, tt + step / 2, s, 0, step / 2, "sine.in")
+        body(a, tt, step / 2, rotation=3 if screen(a, s) < 0 else -3)
         leg = a.mod.PIV[a.view][f"leg-{s}"]
-        reach(a, o, tt, [(0, (leg[0], land(a)["knee"] - 60), step * 0.45, "power2.out")], 0.0, back=step * 0.5)
-    return t + n * step + 0.1
+        reach(a, o, tt, [(0, (leg[0], lifted_knee_y(a, up) - 10), step * 0.45, "power2.out")], 0.0, back=step * 0.5)
+    body(a, t + n * step, 0.15, rotation=0)
+    return t + n * step + 0.15
 
 
 @move("squat")
@@ -182,7 +195,7 @@ def squat(a, t, n=3, step=0.9):
 @move("hop_one_foot")
 def hop_one_foot(a, t, n=4, step=0.42, side="l"):
     t = front(a, t)
-    legs_front(a, t, side, 56, 0.2)
+    legs_front(a, t, side, knee_up(a) * 0.9, 0.2)
     arms(a, t, 0.2, r=70, l=-70)
     for i in range(n):
         hop(a, t + 0.2 + i * step, 50, step)
@@ -264,23 +277,37 @@ def penguin_waddle(a, t, n=6, step=0.34, dx=300):
 
 @move("elephant")
 def elephant(a, t, n=4, step=0.6):
-    """both hands joined in front of the nose, swinging like a trunk"""
+    """one hand holds the nose, the other arm hangs from it as the trunk and swings; a stomp on every swing,
+    then the trunk lifts for a toot"""
     t = front(a, t)
     L = land(a)
-    keys = []
+    hx, hy, hrx, hry = L["head"]
+    g = geo(a, "l")
+    sg = screen(a, "l")
+    nose = (L["nose"][0] + screen(a, "r") * 6, L["nose"][1] + 10)
+    reach(a, "r", t, [(0, nose, 0.25, "power2.out")], hold=n * step + 0.55, face=True)
+    # the trunk: the other arm goes up to just under the nose hand and hangs down from there, swinging
+    el = (L["nose"][0] - screen(a, "r") * hr(a) * 0.3, nose[1] + hr(a) * 0.9)
+    low = g["S"][1] + rig4.reach(g) * 0.7          # a long trunk, down to the hips
+    drop = low - el[1]
+    keys = [(t, 0.25, "power2.out", el, (el[0], low))]
     for i in range(n):
         sw = 1 if i % 2 == 0 else -1
-        keys.append((0.25 + i * step, (L["nose"][0] + sw * 70, L["tummy"][1] - 20), step, "sine.inOut"))
-    for s in "rl":
-        sg = screen(a, s)
-        k2 = [(0, (L["nose"][0] + sg * 8, L["nose"][1] + 20), 0.25, "power2.out")] + [(dt, (x + sg * 8, y), d, e) for dt, (x, y), d, e in keys]
-        reach(a, s, t, k2, face=True)
+        keys.append((t + 0.25 + i * step, step, "sine.inOut", el, (el[0] + sw * drop * 0.42, low - drop * 0.1)))
+    keys.append((t + 0.25 + n * step, 0.3, "back.out(1.6)", el, (cx(a) + sg * hrx * 1.35, nose[1] - hr(a) * 1.2)))
+    rig4.rubber(a, "l", keys, t + 0.8 + n * step + 0.24, 0.24)
     for i in range(n):
-        body(a, t + 0.25 + i * step, step, rotation=4 if i % 2 == 0 else -4)
+        tt = t + 0.25 + i * step
+        body(a, tt, step, rotation=4 if i % 2 == 0 else -4)
+        s = "r" if i % 2 == 0 else "l"
+        legs_front(a, tt, s, 24, step * 0.4)
+        legs_front(a, tt + step * 0.4, s, 0, step * 0.25, "power2.in")
+        body(a, tt + step * 0.62, 0.08, y=6)
+        body(a, tt + step * 0.7, 0.15, y=0)
     body(a, t + 0.25 + n * step, 0.2, rotation=0)
-    a.mouth("o", t)
-    a.mouth("smile", t + 0.25 + n * step)
-    return t + 0.55 + n * step
+    a.mouth("o", t + 0.25 + n * step)
+    a.mouth("smile", t + 0.85 + n * step)
+    return t + 1.15 + n * step
 
 
 @move("monkey")

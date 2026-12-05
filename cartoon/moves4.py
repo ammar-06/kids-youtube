@@ -559,7 +559,7 @@ def touch(a, t, what="nose", hold=0.7, sides="rl", taps=()):
         if dcr:     # arms ride down with the crouch; toes stay on the floor, knees drop with the bent legs
             ty += (a.sole - ty) * dcr / a._leg_len() - dcr if what == "knees" else -dcr
         on_face = what in ("nose", "mouth", "chin", "eyes", "cheeks", "ears", "head")   # real arms are drawn under the head
-        if not on_face and rig4.can_reach(a.mod, a.view, side, tx, ty):
+        if not on_face and what != "shoulders" and rig4.can_reach(a.mod, a.view, side, tx, ty):
             hands_to(a, t, 0.24, {side: (tx, ty)}, "power2.out")
             for tp in taps:
                 if t + 0.25 < tp - 0.1 < t + 0.24 + hold:
@@ -568,7 +568,13 @@ def touch(a, t, what="nose", hold=0.7, sides="rl", taps=()):
             a.rot(f"arm-{side}", 0, t + 0.24 + hold, 0.24, "power2.in")
             a.rot(f"fore-{side}", 0, t + 0.24 + hold, 0.24, "power2.in")
         else:
-            e = rig4.elbow_for(a.mod, a.view, side, tx, ty, around)
+            if what == "shoulders":
+                # hands on the shoulders, elbows out and down. A real arm can't do it (the upper arm is longer
+                # than the forearm, so the elbow ends up behind the head and both arms vanish).
+                g = geo(a, side)
+                e = (g["S"][0] + screen(a, side) * g["L1"] * 0.62, g["S"][1] + g["L1"] * 0.5)
+            else:
+                e = rig4.elbow_for(a.mod, a.view, side, tx, ty, around)
             keys = [(t, 0.24, "power2.out", e, (tx, ty))]
             for tp in taps:
                 if t + 0.25 < tp - 0.1 < t + 0.24 + hold:

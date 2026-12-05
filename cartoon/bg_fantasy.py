@@ -1230,15 +1230,36 @@ def rainbow_bridge(k, x0, y0, x1, y1, lift, w=16):
     return svg
 
 
+def wisp(x, y, s=1.0, col="#ffffff", shade="#e4e0ff"):
+    """a small cloud puff"""
+    return (f'<ellipse cx="{x:.0f}" cy="{y + 12 * s:.0f}" rx="{48 * s:.0f}" ry="{13 * s:.0f}" fill="{shade}"/>'
+            f'<circle cx="{x - 24 * s:.0f}" cy="{y:.0f}" r="{18 * s:.0f}" fill="{col}"/><circle cx="{x:.0f}" cy="{y - 9 * s:.0f}" r="{25 * s:.0f}" fill="{col}"/>'
+            f'<circle cx="{x + 25 * s:.0f}" cy="{y + 2 * s:.0f}" r="{17 * s:.0f}" fill="{col}"/>')
+
+
 def floating_island(k, x, y, s=1.0, tree=True, flip=False):
+    """a lump of rock hanging in the sky: grassy (or snowy) top with a soil rim, a jagged rock point underneath,
+    small cloud puffs at its sides"""
     iid = k.id("fi")
     snow = k.weather == "snow"
-    top = "#9adc6a" if not snow else "#ffffff"
-    inner = (f'<g id="{iid}"><path d="M-110 0 Q-90 90 0 120 Q90 90 110 0z" fill="#c8a8e0"/><path d="M-110 0 Q-60 40 0 44 Q60 40 110 0 Q60 -16 0 -18 Q-60 -16 -110 0z" fill="{top}"/>'
-             f'<path d="M20 110 Q80 80 104 10 L110 0 Q90 90 0 120z" fill="#000" opacity="0.08"/>'
-             + (f'<rect x="-8" y="-80" width="16" height="70" rx="6" fill="#a8744a"/><circle cx="0" cy="-110" r="52" fill="{"#ffb0d8" if not snow else "#f0f4fa"}"/><circle cx="-30" cy="-84" r="34" fill="{"#ff9ac8" if not snow else "#e4eaf4"}"/>'
-                f'<circle cx="30" cy="-90" r="36" fill="{"#ffc8e4" if not snow else "#ffffff"}"/>' if tree else "")
-             + cloud_base(0, 70, 220, "#ffffff", "#eae6ff") + '</g>')
+    rock = ('<path d="M-112 6 Q-104 34 -84 50 L-72 80 Q-52 98 -40 124 L-16 148 Q0 170 10 150 L30 122 Q48 104 58 84 L76 56 Q102 36 112 6z" fill="#b494da"/>'
+            '<path d="M10 150 L30 122 Q48 104 58 84 L76 56 Q102 36 112 6 L66 22 Q46 74 10 150z" fill="#000" opacity="0.14"/>'
+            '<path d="M-92 42 Q-20 58 74 44 M-62 92 Q-6 104 44 92" fill="none" stroke="#7d5ea8" stroke-width="4" stroke-linecap="round" opacity="0.35"/>')
+    rim = '<path d="M-112 0 Q0 34 112 0 L112 12 Q0 48 -112 12z" fill="#c99467"/>'
+    top_c = "#ffffff" if snow else "#9adc6a"
+    top = f'<path d="M-112 0 Q-60 -22 0 -22 Q60 -22 112 0 Q60 22 0 24 Q-60 22 -112 0z" fill="{top_c}"/>'
+    if snow:        # snow spills over the rim in little drips
+        top += "".join(f'<ellipse cx="{dx}" cy="{dy}" rx="11" ry="{ry}" fill="#ffffff"/>'
+                       for dx, dy, ry in ((-92, 10, 9), (-56, 20, 12), (-14, 26, 10), (30, 24, 13), (72, 16, 9)))
+        top += '<path d="M-112 0 Q-60 -22 0 -22 Q60 -22 112 0" fill="none" stroke="#dfe8f6" stroke-width="4" opacity="0.8"/>'
+    else:
+        top += '<path d="M-100 4 Q-40 18 30 16 Q80 12 104 2" fill="none" stroke="#6fbf4a" stroke-width="5" stroke-linecap="round" opacity="0.6"/>'
+    plant = ""
+    if tree:
+        plant = (f'<rect x="-8" y="-80" width="16" height="70" rx="6" fill="#a8744a"/><circle cx="0" cy="-110" r="52" fill="{"#ffb0d8" if not snow else "#f0f4fa"}"/><circle cx="-30" cy="-84" r="34" fill="{"#ff9ac8" if not snow else "#e4eaf4"}"/>'
+                 f'<circle cx="30" cy="-90" r="36" fill="{"#ffc8e4" if not snow else "#ffffff"}"/>')
+    puffs = wisp(-112, 46, 1.0, "#ffffff", "#eae6ff") + wisp(110, 70, 0.85, "#ffffff", "#eae6ff")
+    inner = f'<g id="{iid}">{rock}{rim}{top}{plant}{puffs}</g>'
     loop(k, f"#{iid}", {"y": -22}, 2.2 + k.rnd.random(), delay=k.rnd.random() * 2)
     return G(x, y, s, inner, flip)
 

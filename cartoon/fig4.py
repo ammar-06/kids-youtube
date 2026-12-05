@@ -7,6 +7,58 @@ Every character has its own gradient id prefix, so several characters can share 
 import math
 
 
+# where the face colour sits on the skin gradient (0 = light stop, 1 = mid, 2 = dark) at the outer and inner
+# edge of each eye, measured from renders with the eyes shut (the face shading runs across the eyes)
+LID_TONES = {"l": (0.78, 0.5), "r": (0.6, 1.27)}
+
+
+def _tone(g, s):
+    a, b, c = ([int(x[i:i + 2], 16) for i in (1, 3, 5)] for x in g)
+    p, q, f = (a, b, s) if s <= 1 else (b, c, s - 1)
+    return "#" + "".join(f"{round(p[i] + (q[i] - p[i]) * f):02x}" for i in range(3))
+
+
+def _lid_table():
+    import json, os
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lid_tones.json")
+    return json.load(open(p)) if os.path.exists(p) else {}
+
+
+LID_TABLE = _lid_table()
+
+
+def lid_paint(grads, lid, fallback, cx, cy, rx, ry, gid, pfx="", tones=None):
+    """(markup, fill) for a closing eyelid: a linear gradient that matches the face round the eye, so a shut eye
+    is just the curve (a lid with its own radial gradient shows as a shaded ball over the eye).
+    lid_tones.json holds the face colour round each front eye measured from renders (direction it darkens,
+    colour on the near and far edge); without an entry the lid runs across the skin gradient's stops."""
+    side = "l" if cx < 200 else "r"
+    e = LID_TABLE.get(pfx, {}).get(side)
+    if e:
+        ux, uy, c0, c1 = e
+        r = max(rx, ry)
+        return (f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="{cx - ux * r:.1f}" y1="{cy - uy * r:.1f}" '
+                f'x2="{cx + ux * r:.1f}" y2="{cy + uy * r:.1f}"><stop offset="0" stop-color="{c0}"/><stop offset="1" stop-color="{c1}"/></linearGradient>',
+                f"url(#{gid})")
+    g = grads.get(lid)
+    if not g:
+        return "", fallback
+    t = (tones or LID_TONES)[side]
+    return (f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="{cx - rx}" y1="0" x2="{cx + rx}" y2="0">'
+            f'<stop offset="0" stop-color="{_tone(g, t[0])}"/><stop offset="1" stop-color="{_tone(g, t[1])}"/></linearGradient>',
+            f"url(#{gid})")
+
+
+def lid_svg(cx, cy, rx, ry, paint, fill, cid):
+    """eyelid, closed by scaling it down from the top; a closed-eye curve rides on its lower part. It sits on top
+    of the eye with its own clip a little larger than the eye, so no white rim shows round a closed eye."""
+    return (paint + f'<clipPath id="{cid}"><ellipse cx="{cx}" cy="{cy}" rx="{rx + 2.5}" ry="{ry + 2.5}"/></clipPath><g clip-path="url(#{cid})">'
+            f'<g class="p-lid" transform="matrix(1 0 0 0.001 0 {(cy - ry - 4) * 0.999:.2f})">'
+            f'<rect x="{cx - rx - 4}" y="{cy - ry - 4}" width="{2 * rx + 8}" height="{2 * ry + 8}" fill="{fill}"/>'
+            f'<path d="M{cx - rx * 0.78:.1f} {cy + ry * 0.1:.1f} Q{cx} {cy + ry * 0.7:.1f} {cx + rx * 0.78:.1f} {cy + ry * 0.1:.1f}" '
+            f'fill="none" stroke="#2b1a14" stroke-width="3.4" stroke-linecap="round"/></g></g>')
+
+
 class Kit:
     def __init__(self, pfx, pal, grads):
         """pal: SKIN, SKIN_D, SKIN_L, SKINF, SKINF_D (far-side skin) ...; grads: name -> (light, mid, dark)"""
@@ -44,9 +96,8 @@ class Kit:
                 f'<ellipse cx="{cx + look + ir * 0.35:.1f}" cy="{cy - ir * 0.35:.1f}" rx="{ir * 0.35:.1f}" ry="{ir * 0.31:.1f}" fill="#fff"/>'
                 f'<circle cx="{cx + look - ir * 0.35:.1f}" cy="{cy + ir * 0.5:.1f}" r="{ir * 0.14:.1f}" fill="#fff" opacity="0.9"/></g>'
                 f'<ellipse cx="{cx}" cy="{cy - ry - 4}" rx="{rx + 4}" ry="{ry * 0.47:.0f}" fill="#000" opacity="0.12"/>'
-                f'<rect class="p-lid" x="{cx - rx - 2}" y="{cy - ry - 2}" width="{2 * rx + 4}" height="{2 * ry + 4}" fill="{G(lid)}" '
-                f'transform="matrix(1 0 0 0.001 0 {(cy - ry - 2) * 0.999:.2f})"/></g>'
-                f'<path d="M{cx - rx + 2} {cy - ry * 0.55:.1f} Q{cx} {cy - ry - 7} {cx + rx - 2} {cy - ry * 0.55:.1f}" fill="none" stroke="#2b1a14" stroke-width="3.2" stroke-linecap="round" opacity="0.85"/>'
+                '</g>' + lid_svg(cx, cy, rx, ry, *lid_paint(self.grads, lid, G(lid), cx, cy, rx, ry, u + "g", self.p, getattr(self, "lid_tones", None)), u + "l") +
+                f'<path class="p-lash" d="M{cx - rx + 2} {cy - ry * 0.55:.1f} Q{cx} {cy - ry - 7} {cx + rx - 2} {cy - ry * 0.55:.1f}" fill="none" stroke="#2b1a14" stroke-width="3.2" stroke-linecap="round" opacity="0.85"/>'
                 f'{lashes}</g>')
 
     @staticmethod

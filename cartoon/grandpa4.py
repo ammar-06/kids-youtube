@@ -12,6 +12,7 @@ GRADS = {
     "boot": ("#a8714a", "#7c4a2b", "#4e2c17"), "bootf": ("#94623e", "#6a3e22", "#422412"),
 }
 K = Kit("gp4", PAL, GRADS)
+K.lid_tones = {"l": (0.48, 0.1), "r": (0.57, 0.96)}     # his face is lighter round the eyes
 G = K.G
 DENIM, DENIM_D = "#46619e", "#33497e"
 VB_H, SOLE = 900, 893

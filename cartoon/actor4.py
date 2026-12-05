@@ -116,6 +116,12 @@ class Actor:
             # parts inside a view sit in a translate(DX) wrapper and GSAP reads svgOrigin in their local frame
             ox, oy = str(props["svgOrigin"]).split()[:2]
             props = dict(props, svgOrigin=f"{float(ox) - dx:g} {oy}")
+        if sel and ".p-lid" in sel and "scaleY" in props:
+            # a closed eye is just the curve on the lid: the upper lash line fades while the lid is down
+            lash = {"opacity": 0 if props["scaleY"] >= 0.9 else 0.85}
+            if "duration" in props:
+                lash["duration"] = props["duration"]
+            self.st.tw(f"{self.sel} {sel.replace('.p-lid', '.p-lash')}", lash, max(0.0, t), kind)
         full = f"{self.sel} {sel}" if sel else self.sel
         if "svgOrigin" in props and " .p-" in f" {sel}" and hasattr(self.st, "js"):
             # A part's pivot is given in its own drawing coordinates. GSAP reads svgOrigin through the part's

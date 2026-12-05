@@ -13,6 +13,7 @@ Limbs are seamless: both edge strokes are drawn under both fills; the forearm (o
 class, so they rotate together. PIV[view][part] = pivot in viewBox units (GSAP svgOrigin).
 """
 import math
+from fig4 import lid_paint, lid_svg
 
 SKIN, SKIN_D, SKIN_L = "#d9996b", "#b8754c", "#efbd94"
 HAIR, HAIR_L = "#141118", "#3a3440"
@@ -71,10 +72,9 @@ def eye(uid, cx, cy, rx=31, ry=34, ir=26, look=0, lid="skin"):
             f'<circle cx="{cx + look - ir * 0.35:.1f}" cy="{cy + ir * 0.5:.1f}" r="{ir * 0.14:.1f}" fill="#fff" opacity="0.9"/>'
             f'</g>'
             f'<ellipse cx="{cx}" cy="{cy - ry - 4}" rx="{rx + 4}" ry="16" fill="#000" opacity="0.12"/>'
-            f'<rect class="p-lid" x="{cx - rx - 2}" y="{cy - ry - 2}" width="{2 * rx + 4}" height="{2 * ry + 4}" fill="{G(lid)}" '
-            f'transform="matrix(1 0 0 0.001 0 {(cy - ry - 2) * 0.999:.2f})"/>'
             f'</g>'
-            f'<path d="M{cx - rx + 2} {cy - ry * 0.55:.1f} Q{cx} {cy - ry - 7} {cx + rx - 2} {cy - ry * 0.55:.1f}" fill="none" stroke="#2b1a14" stroke-width="3.2" stroke-linecap="round" opacity="0.85"/>'
+            + lid_svg(cx, cy, rx, ry, *lid_paint(GRADS, lid, G(lid), cx, cy, rx, ry, f"m4-lg-{uid}", "m4"), f"m4-lc-{uid}") +
+            f'<path class="p-lash" d="M{cx - rx + 2} {cy - ry * 0.55:.1f} Q{cx} {cy - ry - 7} {cx + rx - 2} {cy - ry * 0.55:.1f}" fill="none" stroke="#2b1a14" stroke-width="3.2" stroke-linecap="round" opacity="0.85"/>'
             f'</g>')
 
 
