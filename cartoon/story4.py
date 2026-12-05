@@ -149,6 +149,8 @@ class Video:
         D = mv.probe_duration(self.song)
         self.T = split_encore(mv.time_lines(self.lines, self.words, D), self.words, self.lines)
         self.short_end = spec.get("short_end", 9)
+        if "short_end" not in spec and len(self.T) > 13 and self.T[9]["end"] + 3 < 34 and self.T[13]["end"] + 3 <= 58.5:
+            self.short_end = 13                # a quick first chorus: the Short takes the next verse too
         if short:
             D = round(min(self.T[self.short_end]["end"] + 3.0, 58.5), 2)
         self.D = D
@@ -572,5 +574,11 @@ if __name__ == "__main__":
     elif cmd == "thumb":
         spec = get_spec(sys.argv[2])
         print(thumbnail(spec, sys.argv[3]))
+    elif cmd == "short":                     # re-render only the Short: short <mod> "<N>. <Title>"
+        spec = get_spec(sys.argv[2])
+        dst = os.path.join(ROOT, "youtube posting", sys.argv[3])
+        Video(spec, "v", short=True).write()
+        sh(f'{HF} render -o "{os.path.join(dst, sys.argv[3].split(". ", 1)[1] + " - Short.mp4")}" > render.log 2>&1', spec["out"] + "_short")
+        post_sheet(spec, sys.argv[3])
     elif cmd == "make":
         make(sys.argv[2], sys.argv[3])
