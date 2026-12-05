@@ -13,6 +13,38 @@ import make_video as mv  # noqa: E402
 
 SEEDS = [21, 5, 77]
 GOOD = float(os.environ.get("QGOOD", "0.90"))
+SONG_LOCK = os.path.join(ROOT, "song.lock")      # held while a take generates
+RENDER_LOCK = os.path.join(ROOT, "render.lock")  # held by cartoon/produce4.py while a video renders
+
+
+def lock_alive(path):
+    """True if the lock file exists and the process that wrote it is still running"""
+    import psutil
+    try:
+        return psutil.pid_exists(int(open(path).read().strip() or 0))
+    except (OSError, ValueError):
+        return False
+
+
+def take_lock():
+    """16 GB is not enough for a song and a render at once: wait for the render to finish, then hold song.lock"""
+    import time
+    while True:
+        while lock_alive(RENDER_LOCK):
+            time.sleep(30)
+        open(SONG_LOCK, "w").write(str(os.getpid()))
+        time.sleep(2)
+        if not lock_alive(RENDER_LOCK):
+            return
+        os.remove(SONG_LOCK)            # both started at once: back off
+        time.sleep(45)
+
+
+def drop_lock():
+    try:
+        os.remove(SONG_LOCK)
+    except OSError:
+        pass
 
 
 def score(folder, words):
@@ -61,8 +93,17 @@ def run(folder):
         if not os.path.exists(os.path.join(take, "words.json")):
             env = dict(os.environ, SEED=str(seed), ACE15_LM="acestep-5Hz-lm-0.6B", SONG_SECONDS=seconds_for(folder), ACE_CPU_BF16="1",
                        ACESTEP_GENERATION_TIMEOUT="7200", PYTHONIOENCODING="utf-8")
-            with open(os.path.join(take, "log.txt"), "w", encoding="utf-8") as lf:
-                rc = subprocess.run([sys.executable, "local_song15.py", take], cwd=ROOT, env=env, stdout=lf, stderr=subprocess.STDOUT).returncode
+            for attempt in range(3):     # an out-of-memory crash is worth another go
+                take_lock()
+                try:
+                    with open(os.path.join(take, "log.txt"), "w", encoding="utf-8") as lf:
+                        rc = subprocess.run([sys.executable, "local_song15.py", take], cwd=ROOT, env=env, stdout=lf,
+                                            stderr=subprocess.STDOUT).returncode
+                finally:
+                    drop_lock()
+                if rc == 0 and os.path.exists(os.path.join(take, "words.json")):
+                    break
+                log(folder, f"take {seed}: attempt {attempt + 1} failed rc={rc}")
             if rc != 0 or not os.path.exists(os.path.join(take, "words.json")):
                 log(folder, f"take {seed}: generation failed rc={rc}")
                 continue
@@ -90,5 +131,7 @@ def run(folder):
 
 
 if __name__ == "__main__":
+    import time
     for d in sys.argv[1:]:
         run(os.path.join(ROOT, d))
+        time.sleep(90)      # let the video producer start a render before the next song

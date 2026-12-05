@@ -13,6 +13,35 @@ import songs4  # noqa: E402
 import story4  # noqa: E402
 
 LOG = os.path.join(ROOT, "produce4.log")
+RENDER_LOCK = os.path.join(ROOT, "render.lock")   # 16 GB fits a render or a song, not both (see song_queue.py)
+SONG_LOCK = os.path.join(ROOT, "song.lock")
+
+
+def lock_alive(path):
+    import psutil
+    try:
+        return psutil.pid_exists(int(open(path).read().strip() or 0))
+    except (OSError, ValueError):
+        return False
+
+
+def take_lock():
+    while True:
+        while lock_alive(SONG_LOCK):
+            time.sleep(20)
+        open(RENDER_LOCK, "w").write(str(os.getpid()))
+        time.sleep(2)
+        if not lock_alive(SONG_LOCK):
+            return
+        os.remove(RENDER_LOCK)
+        time.sleep(30)
+
+
+def drop_lock():
+    try:
+        os.remove(RENDER_LOCK)
+    except OSError:
+        pass
 
 
 def log(msg):
@@ -41,28 +70,39 @@ def main(first=None, redo=()):
     if first:
         items = items[[k for k, _ in items].index(first):]
     items += [(k, names[k]) for k in redo]
+    todo = []
     for n, (key, post) in enumerate(items):
+        if finished(post) and n < len(items) - len(redo):
+            log(f"skip {post} (already done)")
+        else:
+            todo.append((key, post))
+    while todo:
+        ready = [(k, p) for k, p in todo if song_ready(songs4.SPECS[k]["folder"])]
+        if not ready:                     # a song that failed is waiting for its redo; do whichever is ready first
+            time.sleep(20)
+            continue
+        key, post = ready[0]
+        take_lock()
+        todo.remove((key, post))
         importlib.reload(story4)          # pick up engine fixes made while this runs
         importlib.reload(songs4)
         spec = songs4.SPECS[key]
-        if finished(post) and n < len(items) - len(redo):
-            log(f"skip {post} (already done)")
-            continue
-        while not song_ready(spec["folder"]):
-            time.sleep(60)
         chosen = [l for l in open(os.path.join(spec["folder"], "takes.log"), encoding="utf-8") if "CHOSEN" in l or "NO TAKE" in l]
         log(f"start {post}: {chosen[-1].strip() if chosen else '?'}")
-        for attempt in (1, 2):
-            try:
-                ok = story4.make(f"songs4:{key}", post)
-                if ok:
-                    import subprocess
-                    subprocess.run([sys.executable, os.path.join(HERE, "loud_fix.py"), post.split(".")[0]])
-                log(f"{'done' if ok else 'RENDER FAILED'} {post} (attempt {attempt})")
-                if ok and finished(post):
-                    break
-            except Exception:   # noqa: BLE001  log and carry on with the next video
-                log(f"ERROR {post} (attempt {attempt})\n" + traceback.format_exc())
+        try:
+            for attempt in (1, 2):
+                try:
+                    ok = story4.make(f"songs4:{key}", post)
+                    if ok:
+                        import subprocess
+                        subprocess.run([sys.executable, os.path.join(HERE, "loud_fix.py"), post.split(".")[0]])
+                    log(f"{'done' if ok else 'RENDER FAILED'} {post} (attempt {attempt})")
+                    if ok and finished(post):
+                        break
+                except Exception:   # noqa: BLE001  log and carry on with the next video
+                    log(f"ERROR {post} (attempt {attempt})\n" + traceback.format_exc())
+        finally:
+            drop_lock()
     log("ALL DONE")
 
 
