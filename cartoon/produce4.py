@@ -1,7 +1,7 @@
 """Unattended: for videos 7-30 in order, wait until the song queue has finished that song (takes.log says DONE),
 then make the video, the Short, the thumbnail and the posting sheet. Already-finished videos are skipped.
 
-    python cartoon/produce4.py [first_key] [+ redo_key ...]   (redo keys are made again at the end, even if finished)
+    python cartoon/produce4.py [songsN] [first_key] [+ redo_key ...]   (default songs4; number = index + songsN.START)   (redo keys are made again at the end, even if finished)
 Log: produce4.log in the repo root.
 """
 import os, sys, time, traceback
@@ -63,9 +63,11 @@ def finished(post):
     return all(os.path.exists(os.path.join(d, f)) and os.path.getsize(os.path.join(d, f)) > 1000 for f in need)
 
 
-def main(first=None, redo=()):
+def main(first=None, redo=(), mod="songs4"):
     import importlib
-    items = [(k, f"{i + 7}. {t}") for i, (k, t) in enumerate(songs4.ORDER)]
+    songs = importlib.import_module(mod)
+    start = getattr(songs, "START", 7)
+    items = [(k, f"{i + start}. {t}") for i, (k, t) in enumerate(songs.ORDER)]
     names = dict(items)
     if first:
         items = items[[k for k, _ in items].index(first):]
@@ -77,7 +79,7 @@ def main(first=None, redo=()):
         else:
             todo.append((key, post))
     while todo:
-        ready = [(k, p) for k, p in todo if song_ready(songs4.SPECS[k]["folder"])]
+        ready = [(k, p) for k, p in todo if song_ready(songs.SPECS[k]["folder"])]
         if not ready:                     # a song that failed is waiting for its redo; do whichever is ready first
             time.sleep(20)
             continue
@@ -86,13 +88,14 @@ def main(first=None, redo=()):
         todo.remove((key, post))
         importlib.reload(story4)          # pick up engine fixes made while this runs
         importlib.reload(songs4)
-        spec = songs4.SPECS[key]
+        songs = importlib.reload(songs)
+        spec = songs.SPECS[key]
         chosen = [l for l in open(os.path.join(spec["folder"], "takes.log"), encoding="utf-8") if "CHOSEN" in l or "NO TAKE" in l]
         log(f"start {post}: {chosen[-1].strip() if chosen else '?'}")
         try:
             for attempt in (1, 2):
                 try:
-                    ok = story4.make(f"songs4:{key}", post)
+                    ok = story4.make(f"{mod}:{key}", post)
                     if ok:
                         import subprocess
                         subprocess.run([sys.executable, os.path.join(HERE, "loud_fix.py"), post.split(".")[0]])
@@ -108,6 +111,7 @@ def main(first=None, redo=()):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
+    mod = a.pop(0) if a and a[0].startswith("songs") else "songs4"
     redo = a[a.index("+") + 1:] if "+" in a else []
     a = a[:a.index("+")] if "+" in a else a
-    main(a[0] if a else None, redo)
+    main(a[0] if a else None, redo, mod)
