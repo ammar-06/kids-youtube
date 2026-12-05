@@ -114,6 +114,13 @@ class Story:
             prev = self.shots[k - 1]
             d = 0.55
             tr = sh.trans
+            if tr == "cut":                      # hard cut on the beat (fast-paced videos)
+                st.set(sel, {"autoAlpha": 1}, t - 0.01)
+                st.set(f"#{prev.id}", {"autoAlpha": 0}, t + 0.02)
+                continue
+            if tr == "whip":                     # quick whip pan
+                d = 0.3
+                tr = "slide"
             st.set(sel, {"autoAlpha": 1}, t - d - 0.01)
             if tr == "iris":
                 st.set(sel, {"clipPath": "circle(0% at 50% 55%)"}, t - d - 0.01)

@@ -51,6 +51,8 @@ DANCE_STEPS = ["step:clap+bounce", "step:vee+step_touch", "step:wave_both+sway",
                "step:raise_roof+bounce", "step:hips+twist", "step:pump+march", "step:cheer_alt+hop", "step:clap+heel",
                "step:swing+sway_dip", "step:clap_side+step_touch", "step:reach_sky+sway", "step:wings+bounce",
                "step:roll+march", "step:clap_high_low+bounce", "step:snap+step_touch", "step:point_side+toe_tap"]
+FAST_STEPS = ["step:cheer_alt+hop", "step:clap+side_hop", "step:pump+march", "step:raise_roof+bounce", "step:point_up+bounce",
+              "step:clap+bounce", "step:vee+step_touch", "step:clap_high_low+bounce", "step:roll+march"]
 MOVE_SFX = {"jump": "boing", "hop": "boing", "spin": "whoosh", "twirl": "whoosh", "dog_bark": "woof", "clap": None}
 
 
@@ -78,6 +80,37 @@ def unique_ids(html, keep):
         html = (html.replace(f'id="{i}"', f'id="{i}{suf}"').replace(f"url(#{i})", f"url(#{i}{suf})")
                 .replace(f'href="#{i}"', f'href="#{i}{suf}"'))
     return html
+
+
+def loudnorm(path, target=-12.0):
+    """two-pass EBU R128 loudness to `target` LUFS, true peak -1 dB (YouTube turns loud videos down to -14 but never
+    turns quiet ones up, so every video lands at the same punchy level)"""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", path, "-af", f"loudnorm=I={target}:TP=-1:LRA=11:print_format=json",
+                        "-f", "null", "-"], capture_output=True, text=True)
+    m = json.loads(r.stderr[r.stderr.rindex("{"):r.stderr.rindex("}") + 1])
+    tmp = path[:-4] + "_ln.wav"
+    af = (f"loudnorm=I={target}:TP=-1:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
+          f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", path, "-af", af, "-ar", "48000", tmp], check=True)
+    os.replace(tmp, path)
+    return m["input_i"]
+
+
+def split_fast(shots):
+    """fast pace: every shot of 4+ lines becomes two camera angles (the same place from its next layout), hard cut
+    between them on the line start"""
+    out = []
+    for s in shots:
+        a, b = s["lines"]
+        if b - a + 1 < 4:
+            out.append(s)
+            continue
+        m = a + (b - a + 1) // 2
+        th, tod, wea, arr = s["bg"]
+        n_lay = bgkit.THEMES[th]["layouts"]
+        out.append(dict(s, lines=(a, m - 1), _split=1))
+        out.append(dict(s, lines=(m, b), bg=(th, tod, wea, (arr + 1) % n_lay), trans="cut", _split=2))
+    return out
 
 
 def split_encore(T, words, lines, gap=3.0):
@@ -267,7 +300,7 @@ class Video:
         if t1 - cur > self.beat * 1.5:
             gaps.append((cur, t1))
         b = self.beat
-        amp = 7 if a.name in KIDS else 4
+        amp = (7 if a.name in KIDS else 4) * (1.6 if self.fast else 1)
         for g0, g1 in gaps:
             n = int((g1 - g0) / b)
             for i in range(n - 1):
@@ -286,6 +319,9 @@ class Video:
     def build_shots(self):
         spec, T, sb, st = self.spec, self.T, self.sb, self.st
         shots = spec["shots"]
+        self.fast = spec.get("pace") == "fast"
+        if self.fast:
+            shots = split_fast(shots)
         if self.short:
             shots = [s for s in shots if s["lines"][0] <= self.short_end]
         cuts = [0.0] + [self.cut(s["lines"][0]) for s in shots[1:]] + [self.D]
@@ -300,7 +336,10 @@ class Video:
                 b_line = min(b_line, self.short_end)
             theme, tod, wea, arr = s["bg"]
             back, front, anim = bgkit.build(theme, tod, wea, arr, f"s{k}_", seed=spec.get("seed", 7) + k)
-            sh = sb.shot(t0, t1, back, front, focus=960, trans=s.get("trans", ("iris", "wipe", "slide", "zoom", "bars", "swirl")[k % 6]))
+            trans = s.get("trans", ("iris", "wipe", "slide", "zoom", "bars", "swirl")[k % 6])
+            if self.fast and "trans" not in s:
+                trans = ("zoom", "whip", "iris", "swirl", "whip", "bars")[k % 6]
+            sh = sb.shot(t0, t1, back, front, focus=960, trans=trans)
             anim(st, max(0.0, t0 - 0.7), t1)
             xs = place(s["cast"])
             order = sorted(xs, key=lambda n: (n in KIDS, n == "biscuit"))
@@ -330,7 +369,7 @@ class Video:
                         self.do(A[n], move, t0 + key + j * 0.05, kw)
             # 2. chorus dance on the beat, one step per line, everyone together
             if s.get("dance"):
-                steps = s.get("steps") or self.rnd.sample(DANCE_STEPS, 4)
+                steps = s.get("steps") or self.rnd.sample(FAST_STEPS if self.fast else DANCE_STEPS, 4)
                 cue_busy = {n: list(a.busy) for n, a in A.items()}
                 for i, li in enumerate(range(a_line, b_line + 1)):
                     ls = T[li]["start"] - 0.05
@@ -346,7 +385,7 @@ class Video:
                 for n in s["_sing"]:
                     a = A[n]
                     ls = T[li]["start"] - 0.1
-                    if self.free(a, ls, ls + 1.6) and self.rnd.random() < s.get("auto", 0.7):
+                    if self.free(a, ls, ls + 1.6) and self.rnd.random() < (1.0 if self.fast and "_split" in s else s.get("auto", 0.7)):
                         pool = AUTO_DOG if n == "biscuit" else AUTO_HUMAN
                         self.do(a, self.rnd.choice(pool), ls)
             # 4. lip sync, grooving, blinking
@@ -361,7 +400,12 @@ class Video:
                 if tok in spec.get("sfx", {}):
                     self.sfx_ev.append((spec["sfx"][tok], ws + 0.05, 0.8))
             # 6. camera: slow push in; in the Short the camera follows whoever acts
-            if s.get("cam", "push") == "push" and t1 - t0 > 3:
+            if self.fast:
+                for i, li in enumerate(range(a_line, b_line + 1)):
+                    ls = max(t0 + 0.02, T[li]["start"] - 0.06)
+                    if ls < t1 - 0.4:
+                        sb.cam(sh, ls, 1.0 + (0.075 if i % 2 == 0 else 0.025), 0, -12 if i % 2 == 0 else -4, 0.28, "power3.out")
+            elif s.get("cam", "push") == "push" and t1 - t0 > 3:
                 sb.cam(sh, t0 + 0.3, 1.0 + (0.05 if not s.get("dance") else 0.03), 0, -10, t1 - t0 - 0.3, "sine.inOut")
             if self.V:
                 self.follow(sh, s, A, t0, t1, a_line, b_line)
@@ -375,9 +419,10 @@ class Video:
         if len(xs) > 2:
             span = (min(xs) + 60, max(xs) - 60)
             t, i = t0 + 0.4, 0
+            step = 1.6 if self.fast else 2.6
             while t < t1 - 1.0:
-                self.sb.focus(sh, t, span[i % 2], 2.2)
-                t += 2.6
+                self.sb.focus(sh, t, span[i % 2], step - 0.4)
+                t += step
                 i += 1
 
     # ------------------------------------------------------------------ ui + output
@@ -476,6 +521,7 @@ class Video:
                             f"afade=t=out:st={self.D - 1.6:.2f}:d=1.6", src], check=True)
         mixed = os.path.join(F, "song_sfx_short.wav" if self.short else "song_sfx.wav")
         sfx.mix(src, [e for e in self.sfx_ev if e[1] < self.D - 0.3], mixed)
+        loudnorm(mixed)
         n = self.sb.write(self.out, self.spec["title"], mixed, self.css(), FONT)
         print(f"built {self.D:.1f} s ({'short' if self.short else 'main'}), {len(self.sb.shots)} shots, beat {self.beat:.3f}, tweens {n}, sfx {len(self.sfx_ev)}", flush=True)
         return self.out

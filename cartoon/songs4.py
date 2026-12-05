@@ -889,3 +889,8 @@ VIDEOS = [
 
 SPECS = dict(VIDEOS)
 ORDER = [(k, s["title"].rstrip("!")) for k, s in VIDEOS]
+
+# 19-30: fast pace (two camera angles per section, hard cuts, camera punch on every line, bigger bounce)
+FAST = ["go", "opposites", "sea", "cleanup", "days", "ducks", "morning", "feelings", "bath", "seasons", "manners", "doctor"]
+for _k in FAST:
+    SPECS[_k]["pace"] = "fast"
