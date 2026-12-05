@@ -1,7 +1,7 @@
 """Unattended: for videos 7-30 in order, wait until the song queue has finished that song (takes.log says DONE),
 then make the video, the Short, the thumbnail and the posting sheet. Already-finished videos are skipped.
 
-    python cartoon/produce4.py [first_key]
+    python cartoon/produce4.py [first_key] [+ redo_key ...]   (redo keys are made again at the end, even if finished)
 Log: produce4.log in the repo root.
 """
 import os, sys, time, traceback
@@ -34,13 +34,18 @@ def finished(post):
     return all(os.path.exists(os.path.join(d, f)) and os.path.getsize(os.path.join(d, f)) > 1000 for f in need)
 
 
-def main(first=None):
+def main(first=None, redo=()):
+    import importlib
     items = [(k, f"{i + 7}. {t}") for i, (k, t) in enumerate(songs4.ORDER)]
+    names = dict(items)
     if first:
         items = items[[k for k, _ in items].index(first):]
-    for key, post in items:
+    items += [(k, names[k]) for k in redo]
+    for n, (key, post) in enumerate(items):
+        importlib.reload(story4)          # pick up engine fixes made while this runs
+        importlib.reload(songs4)
         spec = songs4.SPECS[key]
-        if finished(post):
+        if finished(post) and n < len(items) - len(redo):
             log(f"skip {post} (already done)")
             continue
         while not song_ready(spec["folder"]):
@@ -50,6 +55,9 @@ def main(first=None):
         for attempt in (1, 2):
             try:
                 ok = story4.make(f"songs4:{key}", post)
+                if ok:
+                    import subprocess
+                    subprocess.run([sys.executable, os.path.join(HERE, "loud_fix.py"), post.split(".")[0]])
                 log(f"{'done' if ok else 'RENDER FAILED'} {post} (attempt {attempt})")
                 if ok and finished(post):
                     break
@@ -59,4 +67,7 @@ def main(first=None):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else None)
+    a = sys.argv[1:]
+    redo = a[a.index("+") + 1:] if "+" in a else []
+    a = a[:a.index("+")] if "+" in a else a
+    main(a[0] if a else None, redo)

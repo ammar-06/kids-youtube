@@ -113,6 +113,54 @@ def split_fast(shots):
     return out
 
 
+def match_phrases(extra, lines, need=0.45):
+    """heard words that the line matcher left over (a repeated verse, an encore) -> caption lines: each stretch is
+    matched to the lyric line it repeats; stretches that match no line get lip sync but no caption"""
+    T = []
+    lyr = []
+    for ln in lines:
+        lt = mv.tokens(ln)
+        if lt and ln not in [x[0] for x in lyr]:
+            lyr.append((ln, lt))
+    et = [mv.tokens(w["w"])[0] for w in extra]
+    i = 0
+    while i < len(extra):
+        best = (0.0, 0, None)
+        for ln, lt in lyr:              # which lyric line is being repeated here?
+            n = len(lt)
+            r = difflib.SequenceMatcher(a=lt, b=et[i:i + n], autojunk=False).ratio()
+            if (r, n) > best[:2]:
+                best = (r, n, ln)
+        cap = True
+        if best[0] >= need:
+            n, text = best[1], best[2]
+        else:                           # not a lyric line: a short phrase of what was heard
+            n = 1
+            while i + n < len(extra) and n < 6 and extra[i + n]["s"] - extra[i + n - 1]["e"] < 0.6:
+                n += 1
+            text = " ".join(w["w"].strip() for w in extra[i:i + n])
+            text = text[:1].upper() + text[1:]
+            cap = False                 # Whisper's guess may be wrong: lip sync only, no caption
+        p = extra[i:i + n]
+        T.append({"line": text, "start": p[0]["s"], "end": p[-1]["e"], "encore": True, "cap": cap,
+                  "words": [{"w": mv.tokens(w["w"])[0], "s": w["s"], "e": w["e"]} for w in p]})
+        i += n
+    return T
+
+
+def fill_gaps(T, words, lines, gap=5.0):
+    """mid-song repeats: long gaps between matched lines where Whisper heard words"""
+    out = []
+    for i in range(len(T) - 1):
+        a, b = T[i]["end"], T[i + 1]["start"]
+        if b - a <= gap:
+            continue
+        ws = [w for w in words if a + 0.05 < w["s"] < b - 0.05 and mv.tokens(w["w"])]
+        if len(ws) >= 3:
+            out.extend(match_phrases(ws, lines, 0.62))
+    return out
+
+
 def split_encore(T, words, lines, gap=3.0):
     """ACE-Step often sings an encore after the last lyric line (the chorus or outro again). The matcher then
     stretches the last line over it. Cut the last line at its first long gap, and turn the encore words into
@@ -130,34 +178,7 @@ def split_encore(T, words, lines, gap=3.0):
     extra = [w for w in words if w["s"] > last["end"] + 0.05 and mv.tokens(w["w"])]
     if len(extra) < 3:
         return T
-    lyr = []
-    for ln in lines:
-        lt = mv.tokens(ln)
-        if lt and ln not in [x[0] for x in lyr]:
-            lyr.append((ln, lt))
-    et = [mv.tokens(w["w"])[0] for w in extra]
-    i = 0
-    while i < len(extra):
-        best = (0.0, 0, None)
-        for ln, lt in lyr:              # which lyric line is being repeated here?
-            n = len(lt)
-            r = difflib.SequenceMatcher(a=lt, b=et[i:i + n], autojunk=False).ratio()
-            if (r, n) > best[:2]:
-                best = (r, n, ln)
-        cap = True
-        if best[0] >= 0.45:
-            n, text = best[1], best[2]
-        else:                           # not a lyric line: a short phrase of what was heard
-            n = 1
-            while i + n < len(extra) and n < 6 and extra[i + n]["s"] - extra[i + n - 1]["e"] < 0.6:
-                n += 1
-            text = " ".join(w["w"].strip() for w in extra[i:i + n])
-            text = text[:1].upper() + text[1:]
-            cap = False                 # Whisper's guess may be wrong: lip sync only, no caption
-        p = extra[i:i + n]
-        T.append({"line": text, "start": p[0]["s"], "end": p[-1]["e"], "encore": True, "cap": cap,
-                  "words": [{"w": mv.tokens(w["w"])[0], "s": w["s"], "e": w["e"]} for w in p]})
-        i += n
+    T.extend(match_phrases(extra, lines))
     return T
 
 
@@ -181,6 +202,7 @@ class Video:
         self.song = os.path.join(F, "song.wav")
         D = mv.probe_duration(self.song)
         self.T = split_encore(mv.time_lines(self.lines, self.words, D), self.words, self.lines)
+        self.fill = fill_gaps(self.T, self.words, self.lines)
         self.short_end = spec.get("short_end", 9)
         if "short_end" not in spec and len(self.T) > 13 and self.T[9]["end"] + 3 < 34 and self.T[13]["end"] + 3 <= 58.5:
             self.short_end = 13                # a quick first chorus: the Short takes the next verse too
@@ -273,9 +295,9 @@ class Video:
         a.busy.append((t - 0.05, t1 + 0.1))
         return t1
 
-    def sing(self, a, a_line, b_line):
+    def sing(self, a, a_line, b_line, extra=()):
         """lip sync: a mouth shape per sung word, closed to a smile in the gaps"""
-        ws = [w for ln in self.T[a_line:b_line + 1] for w in ln["words"]]
+        ws = sorted([w for ln in self.T[a_line:b_line + 1] for w in ln["words"]] + list(extra), key=lambda w: w["s"])
         for k, w in enumerate(ws):
             tok = (mv.tokens(w["w"]) or ["a"])[0]
             shape = "o" if re.search(r"[ou]", tok) and len(tok) <= 4 else ("wide" if len(tok) >= 5 or "a" in tok else "open")
@@ -389,8 +411,9 @@ class Video:
                         pool = AUTO_DOG if n == "biscuit" else AUTO_HUMAN
                         self.do(a, self.rnd.choice(pool), ls)
             # 4. lip sync, grooving, blinking
+            fill = [w for f in self.fill if t0 <= f["start"] < t1 for w in f["words"]]
             for n in s["_sing"]:
-                self.sing(A[n], a_line, b_line)
+                self.sing(A[n], a_line, b_line, fill)
             for a in A.values():
                 self.groove(a, t0 + 0.05, t1)
             # 5. pop words + sound effects
@@ -453,6 +476,7 @@ class Video:
         st.tw("#fade", {"opacity": 1, "duration": 0.6 if self.short else 0.9}, D - (0.6 if self.short else 1.0))
         if self.short:
             st.tw(".cap", {"opacity": 0, "duration": 0.2}, end_card - 0.2)
+        T = sorted(T + self.fill, key=lambda ln: ln["start"])
         for i, ln in enumerate(T):
             if ln["start"] > end_card - 0.4:
                 break
