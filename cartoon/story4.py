@@ -111,7 +111,8 @@ def split_encore(T, words, lines, gap=3.0):
             r = difflib.SequenceMatcher(a=lt, b=et[i:i + n], autojunk=False).ratio()
             if (r, n) > best[:2]:
                 best = (r, n, ln)
-        if best[0] >= 0.6:
+        cap = True
+        if best[0] >= 0.45:
             n, text = best[1], best[2]
         else:                           # not a lyric line: a short phrase of what was heard
             n = 1
@@ -119,8 +120,9 @@ def split_encore(T, words, lines, gap=3.0):
                 n += 1
             text = " ".join(w["w"].strip() for w in extra[i:i + n])
             text = text[:1].upper() + text[1:]
+            cap = False                 # Whisper's guess may be wrong: lip sync only, no caption
         p = extra[i:i + n]
-        T.append({"line": text, "start": p[0]["s"], "end": p[-1]["e"], "encore": True,
+        T.append({"line": text, "start": p[0]["s"], "end": p[-1]["e"], "encore": True, "cap": cap,
                   "words": [{"w": mv.tokens(w["w"])[0], "s": w["s"], "e": w["e"]} for w in p]})
         i += n
     return T
@@ -407,6 +409,8 @@ class Video:
         for i, ln in enumerate(T):
             if ln["start"] > end_card - 0.4:
                 break
+            if not ln.get("cap", True):
+                continue
             ws = "".join(f'<span class="w" id="w{i}_{k}">{w}</span> ' for k, w in enumerate(ln["line"].split()))
             sb.ui_html(f'<div class="abs cap" id="cap{i}"><div class="pill">{ws}</div></div>')
             s = ln["start"] - 0.25
