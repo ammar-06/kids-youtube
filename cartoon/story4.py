@@ -20,7 +20,7 @@ SPEC keys
     thumb: dict(bg=(...), cast=[...], text="...", moves={name: move})
     post: dict(title, desc, chapters [(line, label)], hashtags, tags, short_title, short_desc, short_tags)
 """
-import importlib, json, math, os, random, re, shutil, subprocess, sys
+import difflib, importlib, json, math, os, random, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -80,6 +80,52 @@ def unique_ids(html, keep):
     return html
 
 
+def split_encore(T, words, lines, gap=3.0):
+    """ACE-Step often sings an encore after the last lyric line (the chorus or outro again). The matcher then
+    stretches the last line over it. Cut the last line at its first long gap, and turn the encore words into
+    extra caption lines (phrases split at pauses / punctuation) so they get karaoke and lip sync too."""
+    last = T[-1]
+    ws = last["words"]
+    for k in range(1, len(ws)):
+        if ws[k]["s"] - ws[k - 1]["e"] > gap:
+            t = ws[k - 1]["e"]
+            for j in range(k, len(ws)):        # the cut-off words: right after the kept ones
+                ws[j] = dict(ws[j], s=round(t, 2), e=round(t + 0.3, 2))
+                t += 0.32
+            last["end"] = round(t, 2)
+            break
+    extra = [w for w in words if w["s"] > last["end"] + 0.05 and mv.tokens(w["w"])]
+    if len(extra) < 3:
+        return T
+    lyr = []
+    for ln in lines:
+        lt = mv.tokens(ln)
+        if lt and ln not in [x[0] for x in lyr]:
+            lyr.append((ln, lt))
+    et = [mv.tokens(w["w"])[0] for w in extra]
+    i = 0
+    while i < len(extra):
+        best = (0.0, 0, None)
+        for ln, lt in lyr:              # which lyric line is being repeated here?
+            n = len(lt)
+            r = difflib.SequenceMatcher(a=lt, b=et[i:i + n], autojunk=False).ratio()
+            if (r, n) > best[:2]:
+                best = (r, n, ln)
+        if best[0] >= 0.6:
+            n, text = best[1], best[2]
+        else:                           # not a lyric line: a short phrase of what was heard
+            n = 1
+            while i + n < len(extra) and n < 6 and extra[i + n]["s"] - extra[i + n - 1]["e"] < 0.6:
+                n += 1
+            text = " ".join(w["w"].strip() for w in extra[i:i + n])
+            text = text[:1].upper() + text[1:]
+        p = extra[i:i + n]
+        T.append({"line": text, "start": p[0]["s"], "end": p[-1]["e"], "encore": True,
+                  "words": [{"w": mv.tokens(w["w"])[0], "s": w["s"], "e": w["e"]} for w in p]})
+        i += n
+    return T
+
+
 def place(cast):
     """x for each character: given, or spread round the middle (kids and Biscuit a little in front)"""
     if isinstance(cast, dict):
@@ -99,7 +145,7 @@ class Video:
         self.words = json.load(open(os.path.join(F, "words.json"), encoding="utf-8"))
         self.song = os.path.join(F, "song.wav")
         D = mv.probe_duration(self.song)
-        self.T = mv.time_lines(self.lines, self.words, D)
+        self.T = split_encore(mv.time_lines(self.lines, self.words, D), self.words, self.lines)
         self.short_end = spec.get("short_end", 9)
         if short:
             D = round(min(self.T[self.short_end]["end"] + 3.0, 58.5), 2)
@@ -244,6 +290,8 @@ class Video:
             t0, t1 = cuts[k], cuts[k + 1]
             a_line, b_line = s["lines"]
             b_line = min(b_line, len(T) - 1)
+            if k == len(shots) - 1 and not self.short:
+                b_line = len(T) - 1           # the last shot also covers the encore lines
             if self.short:
                 b_line = min(b_line, self.short_end)
             theme, tod, wea, arr = s["bg"]
