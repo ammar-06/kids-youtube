@@ -99,6 +99,8 @@ def main(first=None, redo=(), mod="songs4"):
                     if ok:
                         import subprocess
                         subprocess.run([sys.executable, os.path.join(HERE, "loud_fix.py"), post.split(".")[0]])
+                        # Moosicland intro + corner badge + 5 s bye + end screen (main video only; Shorts stay as they are)
+                        subprocess.run([sys.executable, os.path.join(ROOT, "branding", "add_intro.py"), post.split(".")[0]])
                     log(f"{'done' if ok else 'RENDER FAILED'} {post} (attempt {attempt})")
                     if ok and finished(post):
                         break

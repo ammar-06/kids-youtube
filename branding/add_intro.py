@@ -96,6 +96,15 @@ def shift_chapters(txt, by):
     open(txt, "w", encoding="utf-8").write(s2)
 
 
+def save_done(folder, st):
+    """read-modify-write, so two runs at once (the batch and produce4) never drop each other's records"""
+    d = json.load(open(DONE)) if os.path.exists(DONE) else {}
+    d[folder] = st
+    tmp = DONE + f".{os.getpid()}.tmp"
+    json.dump(d, open(tmp, "w"), indent=1)
+    os.replace(tmp, DONE)
+
+
 def add(folder, done, intro_len, redo=False):
     base = folder.split(". ", 1)[1]
     mp4 = os.path.join(POST, folder, base + ".mp4")
@@ -107,6 +116,11 @@ def add(folder, done, intro_len, redo=False):
         return "already has intro"
     if processed and not os.path.exists(orig):
         return "FAILED (no saved original to redo from)"
+    if not processed and os.path.exists(orig) and dur(mp4) > dur(orig) + intro_len - 1:
+        processed = True                               # already branded (its record was lost): never brand it twice
+        if not redo:
+            save_done(folder, stamp(mp4))
+            return "already has intro"
     if not processed:                                  # a new or remade video: keep it as the original
         os.makedirs(BACKUP, exist_ok=True)
         shutil.copy2(mp4, orig)
@@ -143,7 +157,7 @@ def add(folder, done, intro_len, redo=False):
     if os.path.exists(txt) and not processed:          # a redo keeps the already-shifted chapters
         shift_chapters(txt, intro_len)
     done[folder] = stamp(mp4)
-    json.dump(done, open(DONE, "w"), indent=1)
+    save_done(folder, done[folder])
     return (f"done: {intro_len:.0f} s intro + {cut:.1f} s song (bye at {bye if bye is None else round(bye, 1)}, was {full:.0f} s) + "
             f"{end_len:.0f} s end screen; badge {side} (busy TL {tl:.0%} / TR {tr:.0%}); loudness {lu} -> {TARGET if lift else lu}")
 
