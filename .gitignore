@@ -62,3 +62,4 @@ cartoon3d/celdemo/
 cartoon3d/celcompare/
 cartoon3d/fourtest/
 *.lock
+.venv-tts/
