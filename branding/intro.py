@@ -1,15 +1,14 @@
-"""Moosicland channel intro (about 4.5 s, 1920x1080): the cow bounces in, the name pops in letter by letter,
+"""Moosicland channel intro (4 s, 1920x1080): the cow bounces in, the name pops in letter by letter,
 music notes float up, everything zooms away into the video.
 
     python branding/intro.py [jingle.wav [start_s]]   -> branding/out/intro.mp4 (+ intro.wav)
 
 Without a jingle the intro has only sound effects (for previewing the motion).
 
-The kids' shout (branding/voice/kids_shout.wav, git-ignored) was made with edge-tts in .venv-tts:
-    edge-tts --voice en-US-AnaNeural --rate=-40% --pitch=+18Hz --text "Moooooo, zick, laaaaand!" --write-media s3_Ana.mp3
-(slow: about 3 s for the whole name, as the user asked), silence trimmed, atempo 0.96, plus a copy pitched up
-12 % at 0.55 as a second kid (same timing, so nothing smears), hard compression, loudnorm -8 LUFS.
-Syllable onsets (SYL) were measured from its loudness: Moo 0.00, zick 1.06, land 2.16.
+The kids' shout (branding/voice/kids_shout.wav, git-ignored), about 2 s for the whole name:
+    edge-tts --voice en-US-AnaNeural --rate=-20% --pitch=+24Hz --text "Mooooo, zick, laaaand!" --write-media d20.mp3
+silence trimmed, then a gang of kids: the voice + 3 copies pitched x1.08, x0.95, x1.16 (3-10 ms apart, quieter), presence EQ,
+soft clip, hard compression, loudnorm -7 LUFS. Syllable onsets (SYL) measured from its loudness: Moo 0.00, zick 0.60, land 1.34.
 """
 import os, subprocess, sys
 
@@ -25,14 +24,14 @@ import sfx  # noqa: E402
 from rig2d import Stage  # noqa: E402
 
 story4 = build.story4
-D = 5.0
+D = 4.0
 NAME = "Moosicland"
 OUT = build.OUT
 WORK = os.path.join(build.WORK, "intro")
 BEAT = 0.43                         # 140 bpm, the jingle's tempo
 SHOUT_T = 0.6                      # the kids start shouting the name
-SYL = ((0.0, 3), (1.06, 3), (2.16, 4))   # (onset in kids_shout.wav, letters): Moo | sic | land
-SHOUT_LEN = 3.1
+SYL = ((0.0, 3), (0.6, 3), (1.34, 4))   # (onset in kids_shout.wav, letters): Moo | sic | land
+SHOUT_LEN = 1.97
 WAVE_T = SHOUT_T + SHOUT_LEN + 0.05
 
 
@@ -66,7 +65,7 @@ def scene():
     st.set("#icow", {"scale": 0, "rotation": -20}, 0)
     st.tw("#icow", {"scale": 1, "rotation": 0, "duration": 0.55, "ease": "back.out(2.2)"}, 0.12)
     t = 1.2
-    while t < 3.9:                                     # bob on the beat
+    while t < D - 0.55:                                     # bob on the beat
         st.tw("#icow", {"y": -22, "rotation": 4, "duration": BEAT / 2, "ease": "sine.out"}, t)
         st.tw("#icow", {"y": 0, "rotation": -4, "duration": BEAT / 2, "ease": "sine.in"}, t + BEAT / 2)
         t += BEAT
@@ -81,7 +80,7 @@ def scene():
         st.tw(f"#il{i}", {"y": 0, "duration": 0.22, "ease": "bounce.out"}, WAVE_T + 0.15 + i * 0.04)
     for i in range(6):
         for k in range(2):
-            t0 = 0.5 + i * 0.22 + k * 2.0
+            t0 = 0.45 + i * 0.18 + k * 1.5
             st.set(f"#in{i}", {"opacity": 0, "y": 40, "scale": 0.6}, t0)
             st.tw(f"#in{i}", {"opacity": 1, "y": -30, "scale": 1, "duration": 0.45, "ease": "back.out(2)"}, t0)
             st.tw(f"#in{i}", {"opacity": 0, "y": -120, "duration": 0.6, "ease": "power1.in"}, t0 + 1.0)
@@ -89,7 +88,7 @@ def scene():
     return st
 
 
-SHOUT = os.path.join(HERE, "voice", "kids_shout.wav")   # two kid voices: "Mooo-zick-land!" (edge-tts Ana + Maisie)
+SHOUT = os.path.join(HERE, "voice", "kids_shout.wav")   # a gang of kids shouting "Mooo-zick-land!" (see the docstring)
 
 
 def load(path, n=None):
