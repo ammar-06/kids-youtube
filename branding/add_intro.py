@@ -47,19 +47,27 @@ def busy(fr, x, y, w, h):
     return float(((ed > 0.02) | (sun > 0.05)).mean())
 
 
-def bye_time(video, look=60, fps=4):
-    """when the pink-outlined "Bye bye, friends!" title appears (it stays to the end), or None"""
+def bye_time(video, look=70, fps=2):
+    """when the "Bye bye, friends!" title appears (it stays to the end), or None.
+    The title is pink outline right around pure-white letters; sunset clouds are pink too but never next to pure white."""
     import numpy as np
     d = dur(video)
     t0 = max(0.0, d - look)
     raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{t0:.2f}", "-i", video, "-vf",
-                          f"fps={fps},crop=1520:240:200:320,scale=760:120", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                          f"fps={fps},crop=1520:220:200:320", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                          capture_output=True).stdout
-    fr = np.frombuffer(raw, np.uint8).reshape(-1, 120, 760, 3).astype(np.int16)
-    r, g, b = fr[..., 0], fr[..., 1], fr[..., 2]
-    on = (((r > 215) & (g > 55) & (g < 150) & (b > 100) & (b < 190) & (r - g > 90)).mean((1, 2)) > 0.02)
+    fr = np.frombuffer(raw, np.uint8).reshape(-1, 220, 1520, 3).astype(np.int16)
+    on = []
+    for f in fr:
+        r, g, b = f[..., 0], f[..., 1], f[..., 2]
+        pink = (r > 215) & (g > 55) & (g < 150) & (b > 100) & (b < 190) & (r - g > 90)
+        white = (r > 245) & (g > 245) & (b > 245)
+        near = white.copy()
+        for dy, dx in ((0, 4), (0, -4), (4, 0), (-4, 0), (0, 8), (0, -8), (8, 0), (-8, 0)):
+            near |= np.roll(np.roll(white, dy, 0), dx, 1)
+        on.append((pink & near).mean() > 0.004)
     k = len(on) - 1
-    while k >= 0 and not on[k] and k > len(on) - 3 * fps:   # the last second or two may fade out
+    while k >= 0 and not on[k] and k > len(on) - 3 * fps:   # the last second or so may fade out
         k -= 1
     if k < 0 or not on[k]:
         return None
