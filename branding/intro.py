@@ -6,9 +6,10 @@ music notes float up, everything zooms away into the video.
 Without a jingle the intro has only sound effects (for previewing the motion).
 
 The kids' shout (branding/voice/kids_shout.wav, git-ignored) was made with edge-tts in .venv-tts:
-    edge-tts --voice en-US-AnaNeural    --rate=+5% --pitch=+18Hz --text "Mooo-zick-land!" --write-media w_en-US-Ana.mp3
-    edge-tts --voice en-GB-MaisieNeural --rate=+5% --pitch=+18Hz --text "Mooo-zick-land!" --write-media w_en-GB-Maisie.mp3
-then mixed (Maisie at 0.45, no delay, no echo: those smear "land"), compressed and loudnorm'd to -9 LUFS.
+    edge-tts --voice en-US-AnaNeural --rate=-40% --pitch=+18Hz --text "Moooooo, zick, laaaaand!" --write-media s3_Ana.mp3
+(slow: about 3 s for the whole name, as the user asked), silence trimmed, atempo 0.96, plus a copy pitched up
+12 % at 0.55 as a second kid (same timing, so nothing smears), hard compression, loudnorm -8 LUFS.
+Syllable onsets (SYL) were measured from its loudness: Moo 0.00, zick 1.06, land 2.16.
 """
 import os, subprocess, sys
 
@@ -24,12 +25,15 @@ import sfx  # noqa: E402
 from rig2d import Stage  # noqa: E402
 
 story4 = build.story4
-D = 4.6
+D = 5.0
 NAME = "Moosicland"
 OUT = build.OUT
 WORK = os.path.join(build.WORK, "intro")
 BEAT = 0.43                         # 140 bpm, the jingle's tempo
-LETTER_T0, LETTER_DT = 0.75, 0.09
+SHOUT_T = 0.6                      # the kids start shouting the name
+SYL = ((0.0, 3), (1.06, 3), (2.16, 4))   # (onset in kids_shout.wav, letters): Moo | sic | land
+SHOUT_LEN = 3.1
+WAVE_T = SHOUT_T + SHOUT_LEN + 0.05
 
 
 def scene():
@@ -66,14 +70,18 @@ def scene():
         st.tw("#icow", {"y": -22, "rotation": 4, "duration": BEAT / 2, "ease": "sine.out"}, t)
         st.tw("#icow", {"y": 0, "rotation": -4, "duration": BEAT / 2, "ease": "sine.in"}, t + BEAT / 2)
         t += BEAT
-    for i in range(len(NAME)):
+    times, i = [], 0
+    for onset, k in SYL:                               # each syllable's letters pop in as the kids shout it
+        for j in range(k):
+            times.append(SHOUT_T + onset + j * 0.08)
+    for i, t0 in enumerate(times):
         st.set(f"#il{i}", {"scale": 0, "y": 90}, 0)
-        st.tw(f"#il{i}", {"scale": 1, "y": 0, "duration": 0.36, "ease": "back.out(3)"}, LETTER_T0 + i * LETTER_DT)
-        st.tw(f"#il{i}", {"y": -36, "duration": 0.15, "ease": "power2.out"}, 2.25 + i * 0.05)   # a wave across the name
-        st.tw(f"#il{i}", {"y": 0, "duration": 0.22, "ease": "bounce.out"}, 2.4 + i * 0.05)
+        st.tw(f"#il{i}", {"scale": 1, "y": 0, "duration": 0.36, "ease": "back.out(3)"}, t0)
+        st.tw(f"#il{i}", {"y": -36, "duration": 0.15, "ease": "power2.out"}, WAVE_T + i * 0.04)   # a wave across the name
+        st.tw(f"#il{i}", {"y": 0, "duration": 0.22, "ease": "bounce.out"}, WAVE_T + 0.15 + i * 0.04)
     for i in range(6):
         for k in range(2):
-            t0 = 0.5 + i * 0.22 + k * 1.7
+            t0 = 0.5 + i * 0.22 + k * 2.0
             st.set(f"#in{i}", {"opacity": 0, "y": 40, "scale": 0.6}, t0)
             st.tw(f"#in{i}", {"opacity": 1, "y": -30, "scale": 1, "duration": 0.45, "ease": "back.out(2)"}, t0)
             st.tw(f"#in{i}", {"opacity": 0, "y": -120, "duration": 0.6, "ease": "power1.in"}, t0 + 1.0)
@@ -82,7 +90,6 @@ def scene():
 
 
 SHOUT = os.path.join(HERE, "voice", "kids_shout.wav")   # two kid voices: "Mooo-zick-land!" (edge-tts Ana + Maisie)
-SHOUT_T = 0.72                                          # lands while the letters pop in
 
 
 def load(path, n=None):
@@ -106,27 +113,27 @@ def audio(jingle, dst, jingle_from=0.0):
         if len(y) >= fade:
             y[-fade:] *= np.linspace(1, 0, fade)[:, None]
         duck = np.ones(len(y), np.float32)             # music steps back while the kids shout the name
-        a, b = int((SHOUT_T - 0.1) * sfx.SR), int((SHOUT_T + 1.1) * sfx.SR)
+        a, b = int((SHOUT_T - 0.1) * sfx.SR), int((SHOUT_T + SHOUT_LEN) * sfx.SR)
         r = int(0.12 * sfx.SR)
-        duck[a:b] = 0.4
-        duck[a:a + r] = np.linspace(1, 0.4, r)[: len(duck[a:a + r])]
-        duck[b:b + r] = np.linspace(0.4, 1, r)[: len(duck[b:b + r])]
+        duck[a:b] = 0.3
+        duck[a:a + r] = np.linspace(1, 0.3, r)[: len(duck[a:a + r])]
+        duck[b:b + r] = np.linspace(0.3, 1, r)[: len(duck[b:b + r])]
         base[:len(y)] = y * duck[:, None] * 0.9
     if os.path.exists(SHOUT):
         v = load(SHOUT)
         i = int(SHOUT_T * sfx.SR)
         j = min(n, i + len(v))
-        base[i:j] += v[: j - i] * 1.25
+        base[i:j] += v[: j - i]
     raw = dst.replace(".wav", "_base.wav")
     peak = np.abs(base).max()
     if peak > 0.98:
         base *= 0.98 / peak
     wavfile.write(raw, sfx.SR, (base * 32767).astype(np.int16))
-    ev = [("boing", 0.12, 1.0)]        # no letter pops: they would cover the kids shouting the name
-    ev += [("sparkle", 1.75, 0.9), ("whoosh", D - 0.6, 0.9)]
+    ev = [("boing", 0.06, 0.5)]        # no letter pops: they would cover the kids shouting the name
+    ev += [("sparkle", WAVE_T, 0.7), ("whoosh", D - 0.6, 0.7)]
     sfx.mix(raw, ev, dst, level=0.45)
     os.remove(raw)
-    story4.loudnorm(dst, -12.0)        # same level as the videos
+    story4.loudnorm(dst, -10.0)        # a little louder than the videos (-12): the kids' shout should pop
     return dst
 
 
