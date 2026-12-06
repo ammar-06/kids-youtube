@@ -120,6 +120,27 @@ def bee_track():
     return ts, xy
 
 
+def fly_bee(st, ts, xy, dur):
+    """tweens that fly #bee along the sampled track: facing, tilt with the climb, flapping wings"""
+    face = 1
+    for k in range(len(ts) - 1):
+        vx, vy = (xy[k + 1] - xy[k]) * FPS
+        if abs(vx) > 60 and (vx > 0) != (face > 0):
+            face = 1 if vx > 0 else -1
+            st.tw("#beef", {"scaleX": face, "duration": 0.08, "ease": "none"}, ts[k])
+        rot = float(np.clip(vy * 0.018, -24, 24)) * face
+        st.tw("#bee", {"x": round(float(xy[k + 1][0]), 1), "y": round(float(xy[k + 1][1]), 1), "rotation": round(rot, 1),
+                       "duration": 1 / FPS, "ease": "none"}, ts[k])
+    st.set("#bee", {"x": round(float(xy[0][0]), 1), "y": round(float(xy[0][1]), 1)}, 0)
+    flap = int(dur / 0.05)
+    st.tw("#bwa", {"rotation": -30, "svgOrigin": "100 62", "duration": 0.025, "repeat": flap, "yoyo": True, "ease": "none"}, 0)
+    st.tw("#bwb", {"rotation": 30, "svgOrigin": "104 62", "duration": 0.025, "repeat": flap, "yoyo": True, "ease": "none"}, 0)
+
+
+BEE_HTML = ('<div class="abs" id="bee" style="left:-120px;top:-100px;width:240px;height:200px;z-index:95">'
+            '<div id="beef" style="width:240px;height:200px">' + "{svg}" + '</div></div>')
+
+
 def scene():
     st = Stage(D, unit_px=430, ground_y=1010)
     ts, xy = bee_track()
@@ -152,8 +173,7 @@ def scene():
                        f'border-radius:50%;background:#fff;border:6px solid {build.RAIN[n % 6]};z-index:60;opacity:0"></div>')
     st.html.append(f'<div class="abs" id="iheart" style="left:0;top:0;width:1920px;height:1080px;z-index:85;opacity:0">{heart(1140, 150, 190)}</div>')
     st.html.append('</div>')
-    st.html.append('<div class="abs" id="bee" style="left:-120px;top:-100px;width:240px;height:200px;z-index:95">'
-                   '<div id="beef" style="width:240px;height:200px">' + bee_svg() + '</div></div>')
+    st.html.append(BEE_HTML.replace("{svg}", bee_svg()))
 
     # motion
     st.tw("#irays", {"rotation": 40, "duration": D, "ease": "none"}, 0)
@@ -175,20 +195,7 @@ def scene():
             st.set(f"#in{i}", {"opacity": 0, "y": 40, "scale": 0.6}, t0)
             st.tw(f"#in{i}", {"opacity": 1, "y": -30, "scale": 1, "duration": 0.45, "ease": "back.out(2)"}, t0)
             st.tw(f"#in{i}", {"opacity": 0, "y": -120, "duration": 0.6, "ease": "power1.in"}, t0 + 1.0)
-    # the bee: flight path, facing, tilt, wings
-    face = 1
-    for k in range(len(ts) - 1):
-        vx, vy = (xy[k + 1] - xy[k]) * FPS
-        if abs(vx) > 60 and (vx > 0) != (face > 0):
-            face = 1 if vx > 0 else -1
-            st.tw("#beef", {"scaleX": face, "duration": 0.08, "ease": "none"}, ts[k])
-        rot = float(np.clip(vy * 0.018, -24, 24)) * face
-        st.tw("#bee", {"x": round(float(xy[k + 1][0]), 1), "y": round(float(xy[k + 1][1]), 1), "rotation": round(rot, 1),
-                       "duration": 1 / FPS, "ease": "none"}, ts[k])
-    st.set("#bee", {"x": round(float(xy[0][0]), 1), "y": round(float(xy[0][1]), 1)}, 0)
-    flap = int(D / 0.05)
-    st.tw("#bwa", {"rotation": -30, "svgOrigin": "100 62", "duration": 0.025, "repeat": flap, "yoyo": True, "ease": "none"}, 0)
-    st.tw("#bwb", {"rotation": 30, "svgOrigin": "104 62", "duration": 0.025, "repeat": flap, "yoyo": True, "ease": "none"}, 0)
+    fly_bee(st, ts, xy, D)
     for n, k in enumerate(trail):
         st.tw(f"#bd{n}", {"opacity": 0.9, "duration": 0.05}, ts[k])
         st.tw(f"#bd{n}", {"opacity": 0, "scale": 0.3, "duration": 0.45, "ease": "power1.in"}, ts[k] + 0.15)
@@ -218,9 +225,9 @@ def load(path, n=None):
     return y[:n].astype(np.float32) if n else y.astype(np.float32)
 
 
-def buzz(n):
-    """the bee's buzz, panned and pitched with its flight; quiet under the kids' shout so the name stays clear"""
-    ts, xy = bee_track()
+def buzz_track(n, ts, xy, quiet=(), dur=None):
+    """a bee buzz that follows a sampled track: panned with x, pitched with speed; 'quiet' = (start, end) spans at 10 %"""
+    dur = dur or n / sfx.SR
     t = np.arange(n) / sfx.SR
     x = np.interp(t, ts, xy[:, 0])
     sp = np.hypot(np.gradient(xy[:, 0]), np.gradient(xy[:, 1])) * FPS
@@ -231,13 +238,19 @@ def buzz(n):
     y = sfx._lp(y, 0.28) * (0.75 + 0.25 * np.sin(2 * np.pi * 31 * t))
     y /= np.abs(y).max() + 1e-9
     g = np.ones(n)
-    a, b = SHOUT_T - 0.08, SHOUT_T + SHOUT_LEN
-    g = np.where((t > a) & (t < b), 0.1, 1.0)
+    for a, b in quiet:
+        g[(t > a) & (t < b)] = 0.1
     g = np.convolve(g, np.ones(2000) / 2000, mode="same")              # soft steps
-    g *= np.clip(t / 0.15, 0, 1) * np.clip((D - 0.15 - t) / 0.4, 0, 1)  # fade in from off-screen, out into the camera
-    g *= np.clip((x + 200) / 300, 0.15, 1)                             # quieter while it is still off-screen
+    g *= np.clip(t / 0.15, 0, 1) * np.clip((dur - 0.15 - t) / 0.4, 0, 1)
+    g *= np.clip((x + 200) / 300, 0.15, 1) * np.clip((2120 - x) / 300, 0.15, 1)   # quieter while off-screen
     pan = np.clip(x / 1920, 0, 1) * np.pi / 2
     return np.stack([y * g * np.cos(pan), y * g * np.sin(pan)], 1).astype(np.float32) * 1.25
+
+
+def buzz(n):
+    """the intro bee's buzz; quiet under the kids' shout so the name stays clear"""
+    ts, xy = bee_track()
+    return buzz_track(n, ts, xy, [(SHOUT_T - 0.08, SHOUT_T + SHOUT_LEN)], D)
 
 
 def audio(jingle, dst, jingle_from=0.0):
