@@ -1,7 +1,9 @@
-"""Put the Moosicland intro in front of the main videos (not the Shorts: an intro there loses viewers).
+"""Put the Moosicland intro in front of the main videos (not the Shorts: an intro there loses viewers),
+and the Moosicland badge (cow + name) in the top-left corner of the song.
 
     python branding/add_intro.py            every folder in "youtube posting"
     python branding/add_intro.py 25 29 30   only these numbers
+    python branding/add_intro.py --redo 1   build video 1 again from its saved original (after changing the intro/badge)
 
 Safe to rerun: branding/intro_done.json remembers each finished file (size + mtime), so a video gets the intro once,
 and a video that was remade since (new file) gets it again. The original is kept in no_intro/<folder>.mp4.
@@ -13,6 +15,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 POST = os.path.join(ROOT, "youtube posting")
 INTRO = os.path.join(HERE, "out", "intro.mp4")
+BADGE = os.path.join(HERE, "out", "badge.png")     # python branding/build.py badge
+BADGE_W, BADGE_M, BADGE_ALPHA = 240, 14, 0.95     # badge.png has 24 px of shadow padding around it
 BACKUP = os.path.join(ROOT, "no_intro")
 DONE = os.path.join(HERE, "intro_done.json")
 
@@ -20,6 +24,35 @@ DONE = os.path.join(HERE, "intro_done.json")
 def dur(p):
     return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", p],
                                 capture_output=True, text=True).stdout.strip() or 0)
+
+
+def lufs(p):
+    out = subprocess.run(["ffmpeg", "-nostdin", "-i", p, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
+    m = re.findall(r"I:\s+(-?[\d.]+) LUFS", out)
+    return float(m[-1]) if m else None
+
+
+TARGET = -12.0                                     # the videos' loudness (the intro is a little louder)
+
+
+def busy(fr, x, y, w, h):
+    """share of sampled frames where this box is not plain background (edges, or the yellow sun)"""
+    c = fr[:, y // 2:(y + h) // 2, x // 2:(x + w) // 2].astype("float32")
+    g = c.mean(3)
+    ed = ((abs(g[:, 1:, :-1] - g[:, :-1, :-1]) + abs(g[:, :-1, 1:] - g[:, :-1, :-1])) > 40).mean((1, 2))
+    sun = ((c[..., 0] > 200) & (c[..., 1] > 150) & (c[..., 2] < 110)).mean((1, 2))
+    return float(((ed > 0.02) | (sun > 0.05)).mean())
+
+
+def corner(video):
+    """top-left unless the top-right is clearly freer (the sun, bunting, etc. sit in the top-left)"""
+    import numpy as np
+    raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", video, "-vf", "fps=1/6,scale=960:540",
+                          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
+    fr = np.frombuffer(raw, np.uint8).reshape(-1, 540, 960, 3)
+    w, h = BADGE_W, int(BADGE_W * 0.8)
+    tl, tr = busy(fr, 20, 20, w, h), busy(fr, 1900 - w, 20, w, h)
+    return ("TR" if tr < tl - 0.08 else "TL"), tl, tr
 
 
 def stamp(p):
@@ -39,45 +72,59 @@ def shift_chapters(txt, by):
     open(txt, "w", encoding="utf-8").write(s2)
 
 
-def add(folder, done, intro_len):
+def add(folder, done, intro_len, redo=False):
     base = folder.split(". ", 1)[1]
     mp4 = os.path.join(POST, folder, base + ".mp4")
     if not os.path.exists(mp4):
         return "missing"
-    if done.get(folder) == stamp(mp4):
+    orig = os.path.join(BACKUP, folder + ".mp4")
+    processed = done.get(folder) == stamp(mp4)
+    if processed and not redo:
         return "already has intro"
-    os.makedirs(BACKUP, exist_ok=True)
-    shutil.copy2(mp4, os.path.join(BACKUP, folder + ".mp4"))
+    if processed and not os.path.exists(orig):
+        return "FAILED (no saved original to redo from)"
+    if not processed:                                  # a new or remade video: keep it as the original
+        os.makedirs(BACKUP, exist_ok=True)
+        shutil.copy2(mp4, orig)
     tmp = mp4[:-4] + ".intro_tmp.mp4"
-    rc = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", INTRO, "-i", mp4, "-filter_complex",
-                         "[0:v]fps=30,format=yuv420p,setsar=1[v0];[1:v]fps=30,format=yuv420p,setsar=1[v1];"
-                         "[0:a]aresample=48000,aformat=channel_layouts=stereo[a0];[1:a]aresample=48000,aformat=channel_layouts=stereo[a1];"
+    side, tl, tr = corner(orig)
+    bx = BADGE_M if side == "TL" else f"W-w-{BADGE_M}"
+    lu = lufs(orig)                                    # the oldest videos are quieter: bring them up to the rest
+    lift = f"volume={TARGET - lu:.1f}dB,alimiter=limit=0.8:level=false," if lu is not None and lu < TARGET - 1 else ""
+    rc = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", INTRO, "-i", orig, "-loop", "1", "-i", BADGE,
+                         "-filter_complex",
+                         f"[2:v]scale={BADGE_W}:-1,format=rgba,colorchannelmixer=aa={BADGE_ALPHA},fade=in:st=0.3:d=0.6:alpha=1[bd];"
+                         f"[1:v]fps=30,format=yuv420p,setsar=1[m];[m][bd]overlay={bx}:{BADGE_M - 6}:shortest=1,format=yuv420p[v1];"
+                         "[0:v]fps=30,format=yuv420p,setsar=1[v0];"
+                         "[0:a]aresample=48000,aformat=channel_layouts=stereo[a0];"
+                         f"[1:a]{lift}aresample=48000,aformat=channel_layouts=stereo[a1];"
                          "[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]",
                          "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
                          "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", tmp]).returncode
-    want = dur(os.path.join(BACKUP, folder + ".mp4")) + intro_len
+    want = dur(orig) + intro_len
     if rc or abs(dur(tmp) - want) > 0.3:
         if os.path.exists(tmp):
             os.remove(tmp)
         return f"FAILED (rc={rc})"
     os.replace(tmp, mp4)
     txt = os.path.join(POST, folder, base + ".txt")
-    if os.path.exists(txt):
+    if os.path.exists(txt) and not processed:          # a redo keeps the already-shifted chapters
         shift_chapters(txt, intro_len)
     done[folder] = stamp(mp4)
     json.dump(done, open(DONE, "w"), indent=1)
-    return "intro added"
+    return f"intro added (badge {side}: busy TL {tl:.0%} / TR {tr:.0%}, loudness {lu} -> {TARGET if lift else lu})"
 
 
 def main():
-    nums = set(sys.argv[1:])
+    redo = "--redo" in sys.argv
+    nums = set(a for a in sys.argv[1:] if a != "--redo")
     done = json.load(open(DONE)) if os.path.exists(DONE) else {}
     intro_len = dur(INTRO)
     folders = sorted((f for f in os.listdir(POST) if re.match(r"\d+\. ", f)), key=lambda f: int(f.split(".")[0]))
     for f in folders:
         if nums and f.split(".")[0] not in nums:
             continue
-        print(f, "->", add(f, done, intro_len), flush=True)
+        print(f, "->", add(f, done, intro_len, redo), flush=True)
 
 
 if __name__ == "__main__":

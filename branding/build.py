@@ -166,8 +166,34 @@ def build_wordmark(st):
     st.ui.append(wordmark("Moosicland", 190, 160, 420, 1600, rot=-3))
 
 
+def build_badge(st):
+    """the corner watermark for the videos: cow head over the name, transparent background"""
+    st.html.append(cow(520, 960, 170, z=50))
+    st.ui.append(wordmark("Moosicland", 150, 560, 575, 800, rot=-3))
+
+
+def make_badge():
+    from PIL import ImageFilter
+    bd = render("badge", build_badge, "560,150,800,610", 0.75, transparent=True)
+    bd = bd.crop(bd.getbbox())
+    pad = 24                                            # soft drop shadow so it reads on any background
+    out = Image.new("RGBA", (bd.width + 2 * pad, bd.height + 2 * pad), (0, 0, 0, 0))
+    sh = Image.new("RGBA", out.size, (40, 25, 20, 0))
+    sh.putalpha(Image.new("L", out.size, 0))
+    a = Image.new("L", out.size, 0)
+    a.paste(bd.split()[-1], (pad, pad + 8))
+    sh.putalpha(a.filter(ImageFilter.GaussianBlur(9)).point(lambda v: int(v * 0.45)))
+    out.alpha_composite(sh)
+    out.alpha_composite(bd, (pad, pad))
+    out.save(os.path.join(OUT, "badge.png"))
+    return out
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    if sys.argv[1:] == ["badge"]:
+        make_badge()
+        return
     big = render("logo", build_logo, "420,0,1080,1080", 1)
     big.convert("RGB").save(os.path.join(OUT, "logo_1080.png"))
     big.convert("RGB").resize((800, 800), Image.LANCZOS).save(os.path.join(OUT, "logo_800.png"))
@@ -175,6 +201,7 @@ def main():
     ban.convert("RGB").save(os.path.join(OUT, "banner_2560x1440.png"))
     wm = render("wordmark", build_wordmark, "120,330,1680,420", 1.5, transparent=True)
     wm.save(os.path.join(OUT, "wordmark.png"))
+    make_badge()
     print("done:", sorted(os.listdir(OUT)))
 
 
