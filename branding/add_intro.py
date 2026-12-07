@@ -166,6 +166,12 @@ def add(folder, done, intro_len, redo=False):
         shift_chapters(txt, intro_len)
     done[folder] = stamp(mp4)
     save_done(folder, done[folder])
+    if os.path.exists(txt):                            # emojis, title length, AI-use answer, real length
+        try:
+            import emojify
+            emojify.process(txt)
+        except Exception as e:                         # the video is fine; the sheet can be fixed later
+            print(folder, "emojify failed:", e, flush=True)
     return (f"done: {intro_len:.0f} s intro + {cut:.1f} s song (bye at {bye if bye is None else round(bye, 1)}, was {full:.0f} s) + "
             f"{end_len:.0f} s end screen; badge {side} (busy TL {tl:.0%} / TR {tr:.0%}); loudness {lu} -> {TARGET if lift else lu}")
 
