@@ -180,9 +180,80 @@ def process(txt):
     if os.path.exists(mp4):
         d = dur(mp4)
         s2 = re.sub(r"Video facts: \d+:\d\d long", f"Video facts: {int(d // 60)}:{int(round(d % 60)):02d} long", s2)
+    s2 = seo(s2, folder, changed)
     if s2 != s:
         open(txt, "w", encoding="utf-8", newline="\n").write(s2)
     return changed
+
+
+# what parents type into YouTube search (YouTube suggestions, checked 2026-12-07)
+TAILS = ["Kids Songs & Nursery Rhymes | Cartoons for Kids",
+         "Nursery Rhymes & Baby Songs | Kids Cartoon",
+         "Kids Songs with Lyrics | Toddler Learning Videos"]
+LEAD_TAGS = ["#kidssongs", "#nurseryrhymes", "#kidscartoon"]
+EXTRA_TAGS = ["kids songs", "nursery rhymes", "kids cartoon", "cartoons for kids", "nursery rhymes for kids",
+              "kids songs english", "baby songs", "toddler learning videos", "kids songs with lyrics",
+              "cartoon songs for kids", "kids videos", "nursery rhymes in english"]
+TAGS_MAX = 480
+
+
+def search_title(title, n):
+    """<song name> <emoji> <topic song> | <popular search words>: the song's own topic plus what most parents search"""
+    if any(t in title for t in TAILS):
+        return title
+    parts = title.split(" | ")
+    name = "".join(c for c in parts[0] if not has_emoji(c) and c not in "‍️").strip()
+    seg = parts[1] if len(parts) > 1 else ""
+    topic = re.sub(r"\s+for Kids$", "", seg).strip()
+    if "song" not in topic.lower():
+        topic = ""
+    if ulen(topic) > 26:
+        topic = " ".join(topic.split()[-2:])
+    e = title_emojis(name, parts[1:])[:1]
+    e = " " + e[0] if e else ""
+    tail = TAILS[n % len(TAILS)]
+    for t in (f"{name}{e} {topic} | {tail}" if topic else None, f"{name}{e} | {tail}",
+              f"{name}{e} {topic} | {tail.split(' | ')[0]}" if topic else None, f"{name}{e} | {tail.split(' | ')[0]}"):
+        if t and ulen(t) <= TITLE_MAX:
+            return t
+    return title
+
+
+def seo(s, folder, changed):
+    n = int(folder.split(".")[0])
+    lines = s.split("\n")
+    i = lines.index("TITLE  (copy exactly)") + 2
+    new = search_title(lines[i], n)
+    if new != lines[i]:
+        lines[i] = new
+        changed.append(f"search title ({ulen(new)})")
+    t = next((k for k, l in enumerate(lines) if l.startswith("TAGS  (")), None)
+    if t is not None:
+        tags = [x.strip() for x in lines[t + 2].split(",") if x.strip()]
+        have = {x.lower() for x in tags}
+        for x in EXTRA_TAGS:
+            if x not in have and len(", ".join(tags + [x])) <= TAGS_MAX:
+                tags.append(x)
+                have.add(x)
+        if ", ".join(tags) != lines[t + 2]:
+            lines[t + 2] = ", ".join(tags)
+            changed.append("tags")
+    d0 = next(k for k, l in enumerate(lines) if l.startswith("DESCRIPTION  ("))
+    b = next(k for k in range(d0 + 2, len(lines)) if lines[k].startswith("-----"))
+    h = next((k for k in range(b - 1, d0, -1) if lines[k].startswith("#")), None)
+    if h is not None and not lines[h].startswith(" ".join(LEAD_TAGS)):
+        rest = [x for x in lines[h].split() if x not in LEAD_TAGS]
+        lines[h] = " ".join((LEAD_TAGS + rest)[:8])
+        changed.append("hashtags")
+    s = "\n".join(lines)
+    m = re.search(r"(YOUTUBE SHORT:.*?\nTITLE\n)(.*?)\n", s, re.S)          # the Short's title
+    if m and "#kidscartoon" not in m.group(2) and ulen(m.group(2) + " #kidscartoon") <= TITLE_MAX:
+        s = s[:m.end(2)] + " #kidscartoon" + s[m.end(2):]
+        changed.append("short title")
+    m = re.search(r"(YOUTUBE SHORT:.*?\n)(#shorts[^\n]*)", s, re.S)         # the Short's hashtags
+    if m and "#kidscartoon" not in m.group(2):
+        s = s[:m.end(2)] + " #kidscartoon" + s[m.end(2):]
+    return s
 
 
 def main(nums):
