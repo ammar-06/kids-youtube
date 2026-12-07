@@ -110,7 +110,7 @@ SONGS = {
         ["Pink and brown and white and green,", "Sprinkles, cherries in between!", "Wipe your face, the ice cream's done,", "Bye-bye, friends, that was fun!"])),
 
     "Hello Echo": (("big mountain pop anthem, acoustic guitars, stomping drums, yodel shouts, brass, loud hand claps", 134, M), song(
-        ["Up the mountain, way up high!", "Let's shout hello into the sky!"],
+        ["Up the mountain, way up high!", "Look at all the clouds go by!"],
         ["Cup your hands and shout hello,", "Hello, hello, the echo goes!", "Shout it loud and shout it clear,", "Listen, listen, can you hear?"],
         ["Hello, echo, echo, echo,", "Shout it high and shout it low!", "Hello, echo, can you hear?", "Echo, echo, loud and clear!"],
         ["Climb the rocks, step by step,", "Up we go with lots of pep!", "Wave to the eagle flying by,", "Spread your wings and touch the sky!"],
@@ -120,7 +120,7 @@ SONGS = {
         ["Climb and splash and yodel too,", "The echo says, I love you too!", "Down the mountain, the day is done,", "Bye-bye, friends, that was fun!"])),
 
     "Candy Land Dance": (("sugary fast electro pop, bouncy synth bass, sparkly bells, chiptune bleeps, punchy drums, loud hand claps", 130, F), song(
-        ["Welcome, welcome, to Candy Land!", "Come and dance to the candy band!"],
+        ["Welcome, welcome, come with me,", "Dance with the lollipop trees!"],
         ["Lollipop trees, swirly and tall,", "Lick, lick, lick, the best of all!", "Spin like a lollipop, round and round,", "Swirly, swirly, to the ground!"],
         ["Candy Land, Candy Land, dance, dance, dance,", "Jump like a jelly bean, take a chance!", "Candy Land, Candy Land, sweet, sweet, sweet,", "Wiggle and jiggle and stomp your feet!"],
         ["Jelly beans bounce, boing, boing, boing,", "Red and green, we're bouncing, boing!", "Gumdrops jump, hop, hop, hop,", "Bounce to the gumdrop mountain top!"],
@@ -130,7 +130,7 @@ SONGS = {
         ["Lollipops and jelly beans,", "The sweetest land you've ever seen!", "Brush your teeth, the dance is done,", "Bye-bye, friends, that was fun!"])),
 
     "Be Kind": (("warm uplifting fast pop, acoustic guitar, piano, bright bells, punchy drums, loud hand claps", 128, M), song(
-        ["Be kind, be kind, everyone!", "Kindness makes the day more fun!"],
+        ["Hello, friends, come everyone!", "Kindness makes the day more fun!"],
         ["Share your toys with all your friends,", "Take a turn, the fun never ends!", "One for you and one for me,", "Sharing makes us happy, see?"],
         ["Be kind, be kind, every day,", "Help a friend along the way!", "Be kind, be kind, give a smile,", "Kindness lasts a long, long while!"],
         ["Say hello and wave hi, hi,", "Wave to friends who pass you by!", "Give a hug when friends are sad,", "Hugs make sad friends feel glad!"],
