@@ -257,7 +257,8 @@ def seo(s, folder, changed):
 
 
 def main(nums):
-    for txt in sorted(glob.glob(os.path.join(POST, "*", "*.txt")), key=lambda p: int(os.path.basename(os.path.dirname(p)).split(".")[0])):
+    sheets = [p for p in glob.glob(os.path.join(POST, "*", "*.txt")) if re.match(r"\d+\. ", os.path.basename(os.path.dirname(p)))]
+    for txt in sorted(sheets, key=lambda p: int(os.path.basename(os.path.dirname(p)).split(".")[0])):
         n = os.path.basename(os.path.dirname(txt)).split(".")[0]
         if nums and n not in nums:
             continue
