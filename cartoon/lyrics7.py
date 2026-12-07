@@ -100,8 +100,8 @@ SONGS = {
         ["Flap and bounce and slide so high,", "Up in the clouds, up in the sky!", "Floating down, our flight is done,", "Bye-bye, friends, that was fun!"])),
 
     "Ice Cream Truck": (("bouncy happy pop, music box melody, toy piano, glockenspiel, punchy drums, loud hand claps", 136, F), song(
-        ["Ding-a-ling, ding-a-ling, what's that sound?", "The ice cream truck is coming round!"],
-        ["Run, run, run, down the street,", "Ice cream, ice cream, what a treat!", "Wave your hands and shout, stop, stop!", "Get in line and hop, hop, hop!"],
+        ["Listen, listen, what's that sound?", "The ice cream truck is coming round!"],
+        ["Run, run, run, down the street,", "Hurry, hurry, what a treat!", "Wave your hands and shout, stop, stop!", "Get in line and hop, hop, hop!"],
         ["Ice cream, ice cream, yummy in my tummy,", "Cold and sweet and oh so yummy!", "Ice cream, ice cream, lick, lick, lick,", "Eat it up before it drips!"],
         ["Strawberry pink and chocolate brown,", "The best ice cream in all the town!", "Vanilla white and mint so green,", "The biggest cone you've ever seen!"],
         ["Sprinkles, sprinkles, shake, shake, shake,", "Rainbow sprinkles, for goodness sake!", "Cherry on top, plop, plop, plop,", "Tall, tall, tall, don't let it drop!"],
