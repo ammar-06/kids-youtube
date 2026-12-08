@@ -167,9 +167,7 @@ def build(idx, key):
     if emojify.ulen(title) > 100:
         title = f"{name} {emoji} {minutes} Min | Nursery Rhymes | Kids Cartoon"
     ch = "\n".join(f"{int(s // 60)}:{int(s % 60):02d} {c}" for s, c in chapters)
-    tags = ", ".join([name.lower(), f"{name.lower()} compilation", "kids songs compilation", "nursery rhymes compilation",
-                      "30 minutes kids songs", "kids songs", "nursery rhymes", "kids cartoon", "cartoons for kids",
-                      "baby songs", "toddler learning videos", "kids songs with lyrics", "nursery rhymes for kids"])
+    tags = ", ".join([name.lower(), f"{name.lower()} compilation", "kids songs compilation"] + emojify.BASE_TAGS)
     sheet = f"""{title_name.upper()} (YouTube upload sheet)
 Files in this folder: {title_name}.mp4 (the video), thumbnail.jpg
 

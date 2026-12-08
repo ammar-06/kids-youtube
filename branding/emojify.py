@@ -191,10 +191,20 @@ TAILS = ["Kids Songs & Nursery Rhymes | Cartoons for Kids",
          "Nursery Rhymes & Baby Songs | Kids Cartoon",
          "Kids Songs with Lyrics | Toddler Learning Videos"]
 LEAD_TAGS = ["#kidssongs", "#nurseryrhymes", "#kidscartoon"]
-EXTRA_TAGS = ["kids songs", "nursery rhymes", "kids cartoon", "cartoons for kids", "nursery rhymes for kids",
-              "kids songs english", "baby songs", "toddler learning videos", "kids songs with lyrics",
-              "cartoon songs for kids", "kids videos", "nursery rhymes in english"]
-TAGS_MAX = 480
+BASE_TAGS = ["kids songs", "nursery rhymes", "kids cartoon"]
+GENERIC = ("kids songs", "nursery rhymes", "toddler", "preschool", "children's", "sing along", "songs for kids", "baby songs",
+           "learning songs", "cartoon", "educational", "kids videos", "learning video")
+OTHER_SONGS = {"head shoulders knees and toes", "rain rain go away", "happy birthday", "five little ducks",
+               "twinkle twinkle little star", "wheels on the bus", "old macdonald", "baby shark", "row row row your boat"}
+                                         # well-known songs we don't sing: tagging them would be misleading
+TAGS_FROM = 3                            # the user's rule (2026-12-08): from video 3 on, 3-10 tags, about 6
+TOPIC_TAGS = 3
+
+
+def few_tags(tags):
+    """the song's own first few topic tags + the three most-searched general ones (6 in all)"""
+    topic = [x for x in tags if not any(g in x.lower() for g in GENERIC) and x.lower() not in OTHER_SONGS][:TOPIC_TAGS]
+    return topic + [x for x in BASE_TAGS if x not in topic]
 
 
 def search_title(title, n):
@@ -227,17 +237,12 @@ def seo(s, folder, changed):
     if new != lines[i]:
         lines[i] = new
         changed.append(f"search title ({ulen(new)})")
-    t = next((k for k, l in enumerate(lines) if l.startswith("TAGS  (")), None)
-    if t is not None:
-        tags = [x.strip() for x in lines[t + 2].split(",") if x.strip()]
-        have = {x.lower() for x in tags}
-        for x in EXTRA_TAGS:
-            if x not in have and len(", ".join(tags + [x])) <= TAGS_MAX:
-                tags.append(x)
-                have.add(x)
+    t = next((k for k, l in enumerate(lines) if l.startswith("TAGS  (") or l.strip() == "TAGS"), None)
+    if t is not None and n >= TAGS_FROM:
+        tags = few_tags([x.strip() for x in lines[t + 2].split(",") if x.strip()])
         if ", ".join(tags) != lines[t + 2]:
             lines[t + 2] = ", ".join(tags)
-            changed.append("tags")
+            changed.append(f"tags ({len(tags)})")
     d0 = next(k for k, l in enumerate(lines) if l.startswith("DESCRIPTION  ("))
     b = next(k for k in range(d0 + 2, len(lines)) if lines[k].startswith("-----"))
     h = next((k for k in range(b - 1, d0, -1) if lines[k].startswith("#")), None)
